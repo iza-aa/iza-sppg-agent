@@ -7,8 +7,8 @@ describe("Configuration Loader & SPPG Mapping", () => {
     expect(env.TELEGRAM_BOT_TOKEN_PATILA).toBeDefined();
     expect(env.TELEGRAM_BOT_TOKEN_PATILA.length).toBeGreaterThan(10);
     REDACTED");
-    expect(env.GOOGLE_SHEET_ID_PATILA).toBe("1SHEETPATILA00000000000000000000000000000000");
-    expect(env.GOOGLE_SHEET_ID_MASTER).toBe("1SHEETMASTER00000000000000000000000000000000");
+    GOOGLE_DRIVE_FOLDER_ID");
+    GOOGLE_SHEET_ID_MASTER");
   });
 
   it("should configure SPPG units accurately", () => {
