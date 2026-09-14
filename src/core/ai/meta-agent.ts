@@ -12,6 +12,7 @@ export type MetaAgentIntent =
   | { type: "GET_MY_ID" }
   | { type: "GET_PANDUAN" }
   | { type: "MANAGE_MEMBERS" }
+  | { type: "LIST_USERS" }
   | { type: "LIST_TRANSACTIONS"; limit?: number; filterType?: "expense" | "income" | "all" | "picker" }
   | { type: "DETAIL_TRANSACTION"; transactionId: string }
   | { type: "DELETE_TRANSACTION"; transactionId: string; transactionIds?: string[] }
@@ -145,6 +146,34 @@ export class MetaAgent {
       lower.includes("cabut akses")
     ) {
       return { type: "MANAGE_MEMBERS" };
+    }
+
+    // Direktori Pengguna Lintas Unit / Users / Admins
+    if (
+      lower === "users" ||
+      lower === "user" ||
+      lower === "daftar user" ||
+      lower === "daftar users" ||
+      lower === "daftar pengguna" ||
+      lower === "semua user" ||
+      lower === "semua pengguna" ||
+      lower === "semua admin" ||
+      lower === "admin" ||
+      lower === "admins" ||
+      lower === "daftar admin" ||
+      lower === "list admin" ||
+      lower === "list user" ||
+      lower === "list users" ||
+      lower === "siapa saja admin" ||
+      lower === "cek user" ||
+      lower === "cek admin" ||
+      lower.includes("daftar admin") ||
+      lower.includes("daftar user") ||
+      lower.includes("semua user") ||
+      lower.includes("semua admin") ||
+      lower.includes("siapa saja admin")
+    ) {
+      return { type: "LIST_USERS" };
     }
 
     // Detail Transaction: e.g. "detail EI002", "cek EI002", "lihat SPPG0126-EI002", "rincian EI002", or standalone code "EI002"

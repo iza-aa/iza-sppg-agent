@@ -8,7 +8,7 @@ import {
   buildPanduanKeyboard,
 } from "../keyboards.js";
 import { handleMyInputs } from "./member-history.handler.js";
-import { handleRevokeMemberCommand } from "./member-revocation.handler.js";
+import { handleRevokeMemberCommand, handleListUsersCommand } from "./member-revocation.handler.js";
 
 export async function sendMyId(bCtx: BotContext, ctx: Context) {
   if (!ctx.from) return;
@@ -366,6 +366,13 @@ export function registerCommonHandlers(bCtx: BotContext) {
     });
   }
 
+  // /users | /user | /daftarpengguna | /admins | /daftarsemua
+  for (const cmd of ["users", "user", "daftarpengguna", "pengguna", "admins", "admin", "daftarsemua"]) {
+    bCtx.bot.command(cmd, async (ctx) => {
+      await handleListUsersCommand(bCtx, ctx);
+    });
+  }
+
   // /panduan | /help | /bantuan — Cheat-sheet ringkas & link panduan lengkap
   for (const cmd of ["panduan", "help", "bantuan"]) {
     bCtx.bot.command(cmd, async (ctx) => {
@@ -526,6 +533,12 @@ export function registerCommonHandlers(bCtx: BotContext) {
       case "manage_members": {
         await ctx.answerCallbackQuery();
         await handleRevokeMemberCommand(bCtx, ctx);
+        break;
+      }
+
+      case "list_all_users": {
+        await ctx.answerCallbackQuery();
+        await handleListUsersCommand(bCtx, ctx);
         break;
       }
 

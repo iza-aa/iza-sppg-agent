@@ -45,7 +45,7 @@ import {
 import { sendSheets, sendRekap, sendPdf } from "./report.handler.js";
 import { sendRecentTransactions, sendTransactionDetail, sendTransactionHistoryPicker } from "./transaction.handler.js";
 import { sendMyId, handleInviteCommand, sendPanduan } from "./common.handler.js";
-import { handleRevokeMemberCommand } from "./member-revocation.handler.js";
+import { handleRevokeMemberCommand, handleListUsersCommand } from "./member-revocation.handler.js";
 import { cleanOrderNo } from "../../document-parser/image.parser.js";
 
 async function sendMissingFieldsPrompt(
@@ -183,6 +183,13 @@ export function registerTextRouterHandler(bCtx: BotContext) {
     const memberMatch = text.match(/^(?:\/?(?:anggota|staf|staff|member|daftarmember|daftaranggota|kelolaanggota|kelolastaf|hapusanggota|cabutakses)|(?:daftar|kelola|lihat|cek|hapus|cabut)\s+(?:anggota|staf|staff|member)|anggota|staf|staff|member)$/i);
     if (memberMatch && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
       await handleRevokeMemberCommand(bCtx, ctx);
+      return;
+    }
+
+    // Instant Users Directory Trigger via text "users", "user", "daftar user", "semua user", "admin", "daftar admin", etc.
+    const usersMatch = text.match(/^(?:\/?(?:users?|daftarpengguna|pengguna|admins?|daftarsemua)|(?:daftar|semua|lihat|cek|list)\s+(?:users?|pengguna|admins?)|users?|pengguna)$/i);
+    if (usersMatch && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
+      await handleListUsersCommand(bCtx, ctx);
       return;
     }
 
@@ -1043,6 +1050,10 @@ export function registerTextRouterHandler(bCtx: BotContext) {
 
           case "MANAGE_MEMBERS":
             await handleRevokeMemberCommand(bCtx, ctx);
+            break;
+
+          case "LIST_USERS":
+            await handleListUsersCommand(bCtx, ctx);
             break;
 
           case "LIST_TRANSACTIONS":

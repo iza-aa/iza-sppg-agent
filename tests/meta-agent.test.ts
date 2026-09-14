@@ -199,4 +199,13 @@ describe("MetaAgent Fast-Path & Heuristic Intent Classifier", () => {
     expect(await metaAgent.classifyAndRoute("hapus anggota")).toEqual({ type: "MANAGE_MEMBERS" });
     expect(await metaAgent.classifyAndRoute("cabut akses")).toEqual({ type: "MANAGE_MEMBERS" });
   });
+
+  it("should classify users/admins directory inquiries as LIST_USERS", async () => {
+    expect(await metaAgent.classifyAndRoute("users")).toEqual({ type: "LIST_USERS" });
+    expect(await metaAgent.classifyAndRoute("daftar user")).toEqual({ type: "LIST_USERS" });
+    expect(await metaAgent.classifyAndRoute("semua user")).toEqual({ type: "LIST_USERS" });
+    expect(await metaAgent.classifyAndRoute("admin")).toEqual({ type: "LIST_USERS" });
+    expect(await metaAgent.classifyAndRoute("daftar admin")).toEqual({ type: "LIST_USERS" });
+    expect(await metaAgent.classifyAndRoute("siapa saja admin")).toEqual({ type: "LIST_USERS" });
+  });
 });
