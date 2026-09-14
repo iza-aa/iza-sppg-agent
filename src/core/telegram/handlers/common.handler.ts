@@ -8,6 +8,7 @@ import {
   buildPanduanKeyboard,
 } from "../keyboards.js";
 import { handleMyInputs } from "./member-history.handler.js";
+import { handleRevokeMemberCommand } from "./member-revocation.handler.js";
 
 export async function sendMyId(bCtx: BotContext, ctx: Context) {
   if (!ctx.from) return;
@@ -346,6 +347,13 @@ export function registerCommonHandlers(bCtx: BotContext) {
     await handleInviteCommand(bCtx, ctx, args[0], args[1]);
   });
 
+  // /hapusanggota | /cabutakses
+  for (const cmd of ["hapusanggota", "cabutakses", "revokemember"]) {
+    bCtx.bot.command(cmd, async (ctx) => {
+      await handleRevokeMemberCommand(bCtx, ctx);
+    });
+  }
+
   // /panduan | /help | /bantuan — Cheat-sheet ringkas & link panduan lengkap
   for (const cmd of ["panduan", "help", "bantuan"]) {
     bCtx.bot.command(cmd, async (ctx) => {
@@ -500,6 +508,12 @@ export function registerCommonHandlers(bCtx: BotContext) {
       case "invite_cancel": {
         await ctx.answerCallbackQuery({ text: "❌ Dibatalkan" });
         await ctx.deleteMessage().catch(() => {});
+        break;
+      }
+
+      case "manage_members": {
+        await ctx.answerCallbackQuery();
+        await handleRevokeMemberCommand(bCtx, ctx);
         break;
       }
 

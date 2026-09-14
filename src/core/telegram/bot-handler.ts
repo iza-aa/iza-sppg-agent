@@ -27,9 +27,11 @@ import {
   sendPaguOrders,
   registerDraftHandlers,
   registerMediaHandlers,
+} from "./handlers/index.js";
 import { registerTextRouterHandler } from "./handlers/text-router.handler.js";
 import { handleAdminTrxCallback } from "./handlers/admin-action.handler.js";
 import { handleCorrectionCallback } from "./handlers/member-history.handler.js";
+import { handleRevokeMemberCallback } from "./handlers/member-revocation.handler.js";
 
 // Re-export shared types and state maps for backward compatibility
 export {
@@ -354,6 +356,9 @@ export function createSppgBot(unitConfig: SPPGUnitConfig): Bot<Context> {
   bot.callbackQuery(/^(req_corr:|cancel_req_corr|confirm_req_corr:|admin_corr:)/, (ctx) =>
     handleCorrectionCallback(bCtx, ctx)
   );
+
+  // Admin Member Revocation Callbacks
+  bot.callbackQuery(/^admin_revoke:/, (ctx) => handleRevokeMemberCallback(bCtx, ctx));
 
   return bot;
 }

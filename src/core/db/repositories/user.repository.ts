@@ -140,6 +140,66 @@ export class UserRepository {
     return Array.from(adminMap.values());
   }
 
+  async getMembersForUnit(sppgAssignedId: string): Promise<SppgUser[]> {
+    try {
+      const { data, error } = await this.supabase
+        .from("sppg_users")
+        .select("*")
+        .eq("status", "active")
+        .eq("role", "member")
+        .eq("sppg_assigned_id", sppgAssignedId);
+
+      if (error || !data) return [];
+      return data as SppgUser[];
+    } catch {
+      return [];
+    }
+  }
+
+  async revokeMemberAccess(
+    targetUserId: number,
+    callerUserId: number
+  ): Promise<{ success: boolean; message: string; targetName?: string }> {
+    const callerIsAdmin = await this.isAdminOrSuperAdmin(callerUserId);
+    if (!callerIsAdmin) {
+      return { success: false, message: "Akses ditolak: Hanya Admin yang dapat mencabut akses pengguna." };
+    }
+
+    // Safety check: Cannot revoke primary super admin or any super admin
+    if (targetUserId === PRIMARY_SUPER_ADMIN_ID || (await this.isSuperAdmin(targetUserId))) {
+      return { success: false, message: "Akses ditolak: Tidak dapat mencabut akses Super Admin." };
+    }
+
+    const targetUser = await this.getUser(targetUserId);
+    if (!targetUser) {
+      return { success: false, message: "Pengguna tidak ditemukan." };
+    }
+
+    if (targetUser.role !== "member") {
+      return { success: false, message: "Hanya akun dengan peran 'member' yang dapat dicabut melalui alur ini." };
+    }
+
+    // Immediately remove from memory sets
+    this.allowedIdsSet.delete(targetUserId);
+    this.cachedUsers.delete(targetUserId);
+
+    try {
+      await this.supabase
+        .from("sppg_users")
+        .update({ status: "blocked", updated_at: new Date().toISOString() })
+        .eq("id", targetUserId);
+
+      return {
+        success: true,
+        message: `Akses untuk ${targetUser.first_name || targetUser.username || targetUserId} berhasil dicabut.`,
+        targetName: targetUser.first_name || targetUser.username || String(targetUserId),
+      };
+    } catch (err) {
+      logger.error({ err, targetUserId }, "Error revoking member access in Supabase");
+      return { success: false, message: "Gagal memperbarui status pengguna di database." };
+    }
+  }
+
   async getUser(telegramUserId: number): Promise<SppgUser | null> {
     if (telegramUserId === PRIMARY_SUPER_ADMIN_ID) {
       return {
