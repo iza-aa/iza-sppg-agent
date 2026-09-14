@@ -3,16 +3,13 @@ import { env } from "../../config/env.js";
 import { logger } from "../utils/logger.js";
 
 export const AVAILABLE_MODELS = [
-  "gemini-3.6-flash",
-  "gemini-3.5-flash",
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-flash-latest",
+  "gemini-3.5-flash-lite", // 1. Tercepat (~1.9s)
+  "gemini-3.1-flash-lite", // 2. Cadangan cepat (~2.5s - 5s)
+  "gemini-3.7-flash",      // 3. Penalaran mendalam (~4.5s)
 ];
 
 export class GeminiKeyManager {
   private currentIndex = 0;
-  private failedKeys = new Map<string, number>();
   private keys: string[];
 
   constructor(keyString: string) {
@@ -30,9 +27,11 @@ export class GeminiKeyManager {
     return this.keys[this.currentIndex];
   }
 
-  markKeyFailed(key: string, reason: string): string {
-    logger.warn({ key: key.slice(0, 8) + "...", reason }, "Gemini API key marked failed, rotating to next key");
-    this.failedKeys.set(key, Date.now());
+  getCurrentIndex(): number {
+    return this.currentIndex;
+  }
+
+  advanceKey(): string {
     this.currentIndex = (this.currentIndex + 1) % this.keys.length;
     return this.getActiveKey();
   }
@@ -40,25 +39,25 @@ export class GeminiKeyManager {
   async executeWithFallback<T>(
     fn: (genAI: GoogleGenerativeAI, modelName: string) => Promise<T>
   ): Promise<T> {
-    const models = AVAILABLE_MODELS;
+    const totalKeys = this.keys.length;
+    // Rotasi pasti berurutan di setiap request: 1 -> 2 -> 3 -> 1 ...
+    const startKeyIndex = this.currentIndex;
+    this.currentIndex = (this.currentIndex + 1) % totalKeys;
+
     let lastError: any = null;
 
-    for (const modelName of models) {
-      for (let keyAttempt = 0; keyAttempt < this.keys.length; keyAttempt++) {
-        const activeKey = this.getActiveKey();
+    // Coba mulai dari key yang sedang gilirannya, jika gagal semua model baru ke key berikutnya
+    for (let kAttempt = 0; kAttempt < totalKeys; kAttempt++) {
+      const keyIndex = (startKeyIndex + kAttempt) % totalKeys;
+      const activeKey = this.keys[keyIndex];
+      const genAI = new GoogleGenerativeAI(activeKey);
+
+      // Pada key ini, coba 3 model 1 per 1
+      for (const modelName of AVAILABLE_MODELS) {
         try {
-          const genAI = new GoogleGenerativeAI(activeKey);
           return await fn(genAI, modelName);
         } catch (error: any) {
           lastError = error;
-          const errorMsg = error?.message || String(error);
-
-          logger.warn(
-            { modelName, key: activeKey.slice(0, 8) + "...", error: errorMsg },
-            "Gemini request failed, trying next key or fallback model"
-          );
-
-          this.markKeyFailed(activeKey, errorMsg);
         }
       }
     }
@@ -69,3 +68,4 @@ export class GeminiKeyManager {
 }
 
 export const geminiKeyManager = new GeminiKeyManager(env.GEMINI_API_KEYS);
+

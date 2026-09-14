@@ -1,4 +1,5 @@
 import { geminiKeyManager } from "../ai/gemini-client.js";
+import { agyConnector } from "../ai/agy-connector.js";
 import { aiCircuitBreaker } from "../ai/circuit-breaker.js";
 import { SppgOrder, SppgOrderSchema } from "../ai/schemas/sppg-order.schema.js";
 import { SupplierReceipt, SupplierReceiptSchema } from "../ai/schemas/supplier-receipt.schema.js";
@@ -211,38 +212,60 @@ export async function parseImageDocument(
 
   try {
     const userIntent = detectUserCaptionIntent(userCaption);
-    const parsed = await geminiKeyManager.executeWithFallback(async (genAI, modelName) => {
-      const model = genAI.getGenerativeModel({
-        model: modelName,
-        systemInstruction: UNIVERSAL_DOCUMENT_PARSER_PROMPT,
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.1,
-        },
+    let captionPrompt = "";
+    if (userIntent === "EXPENSE") {
+      captionPrompt = `\nPENTING: Pengguna memberikan keterangan "${userCaption?.trim()}". Pengguna SECARA MUTLAK menetapkan dokumen ini sebagai PENGELUARAN BELANJA SUPPLIER (SUPPLIER_EXPENSE). Klasifikasikan dokumen ini WAJIB sebagai SUPPLIER_EXPENSE. Jangan jadikan SPPG_ORDER meskipun tabel ada tulisan 'PO'.`;
+    } else if (userIntent === "INCOME") {
+      captionPrompt = `\nPENTING: Pengguna memberikan keterangan "${userCaption?.trim()}". Pengguna SECARA MUTLAK menetapkan dokumen ini sebagai PENDAPATAN (SPPG_ORDER). Klasifikasikan dokumen ini WAJIB sebagai SPPG_ORDER.`;
+    } else if (userCaption?.trim()) {
+      captionPrompt = `\nPesan/Keterangan dari pengguna: "${userCaption.trim()}". Pertimbangkan keterangan ini dalam mengklasifikasikan dokumen dan mengekstrak data.`;
+    }
+
+    const prompt = `Analisis, klasifikasikan (SPPG_ORDER vs SUPPLIER_EXPENSE), dan ekstrak data dokumen pengadaan MBG ini untuk unit ${defaultUnit}.${captionPrompt}`;
+
+    let parsed: any = null;
+
+    try {
+      // Level 1: Gemini API SDK (Rotasi Key 1 -> 2 -> 3 dengan model 3.5 -> 3.1 -> 3.7)
+      parsed = await geminiKeyManager.executeWithFallback(async (genAI, modelName) => {
+        const model = genAI.getGenerativeModel({
+          model: modelName,
+          systemInstruction: UNIVERSAL_DOCUMENT_PARSER_PROMPT,
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.1,
+          },
+        });
+
+        const imagePart = {
+          inlineData: {
+            data: imageBuffer.toString("base64"),
+            mimeType,
+          },
+        };
+
+        const result = await model.generateContent([prompt, imagePart]);
+        const rawText = result.response.text();
+        const cleanJson = rawText.replace(/^```json\s*/i, "").replace(/^```\s*/, "").replace(/```\s*$/, "").trim();
+        return JSON.parse(cleanJson);
       });
-
-      const imagePart = {
-        inlineData: {
-          data: imageBuffer.toString("base64"),
+    } catch (sdkErr: any) {
+      logger.warn(
+        { err: sdkErr?.message || sdkErr },
+        "Level 1 (Gemini SDK) failed across all keys and models. Falling back to Level 2 (AGY CLI)..."
+      );
+      // Level 2: Fallback ke AGY CLI
+      try {
+        parsed = await agyConnector.executeVisionFallback(
+          imageBuffer,
           mimeType,
-        },
-      };
-
-      let captionPrompt = "";
-      if (userIntent === "EXPENSE") {
-        captionPrompt = `\nPENTING: Pengguna memberikan keterangan "${userCaption?.trim()}". Pengguna SECARA MUTLAK menetapkan dokumen ini sebagai PENGELUARAN BELANJA SUPPLIER (SUPPLIER_EXPENSE). Klasifikasikan dokumen ini WAJIB sebagai SUPPLIER_EXPENSE. Jangan jadikan SPPG_ORDER meskipun tabel ada tulisan 'PO'.`;
-      } else if (userIntent === "INCOME") {
-        captionPrompt = `\nPENTING: Pengguna memberikan keterangan "${userCaption?.trim()}". Pengguna SECARA MUTLAK menetapkan dokumen ini sebagai PENDAPATAN (SPPG_ORDER). Klasifikasikan dokumen ini WAJIB sebagai SPPG_ORDER.`;
-      } else if (userCaption?.trim()) {
-        captionPrompt = `\nPesan/Keterangan dari pengguna: "${userCaption.trim()}". Pertimbangkan keterangan ini dalam mengklasifikasikan dokumen dan mengekstrak data.`;
+          UNIVERSAL_DOCUMENT_PARSER_PROMPT + "\n\n" + prompt
+        );
+      } catch (agyErr: any) {
+        logger.error({ err: agyErr?.message || agyErr }, "Level 2 (AGY CLI) also failed. Triggering Level 3 static fallback...");
+        throw agyErr;
       }
-
-      const prompt = `Analisis, klasifikasikan (SPPG_ORDER vs SUPPLIER_EXPENSE), dan ekstrak data dokumen pengadaan MBG ini untuk unit ${defaultUnit}.${captionPrompt}`;
-      const result = await model.generateContent([prompt, imagePart]);
-      const rawText = result.response.text();
-      const cleanJson = rawText.replace(/^```json\s*/i, "").replace(/^```\s*/, "").replace(/```\s*$/, "").trim();
-      return JSON.parse(cleanJson);
-    });
+    }
 
     aiCircuitBreaker.recordSuccess();
 

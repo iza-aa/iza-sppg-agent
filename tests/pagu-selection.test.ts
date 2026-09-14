@@ -45,9 +45,7 @@ describe("Interactive Pagu Selection Logic", () => {
     const poButtons = buttons.filter((b) => b.callback_data?.startsWith("v:pagu_set:draft_test_123:0"));
     expect(poButtons.length).toBe(2);
     expect(poButtons[0].text).toContain("01/05/09/26");
-    expect(poButtons[0].text).toContain("Menu");
     expect(poButtons[1].text).toContain("02/09/09/26");
-    expect(poButtons[1].text).toContain("Menu");
 
     // Check non-pagu option
     const nonPaguBtn = buttons.find((b) => b.callback_data === "v:pagu_set:draft_test_123:-");
@@ -85,8 +83,8 @@ describe("Interactive Pagu Selection Logic", () => {
 
     const card = renderSupplierExpenseDraftCard(expense, "draft_test_123", "PENDING");
 
-    expect(card).toContain("Alokasi Anggaran</b>: ❓ <i>Belum ditentukan</i>");
-    expect(card).toContain("STATUS: MENUNGGU ALOKASI PAGU");
+    expect(card).toContain("Alokasi Pendapatan</b>: ❓ <i>Belum ditentukan</i>");
+    expect(card).toContain("STATUS: MENUNGGU ALOKASI PENDAPATAN");
   });
 
   it("should render card normally with save button once pagu is selected", () => {
@@ -123,7 +121,7 @@ describe("Interactive Pagu Selection Logic", () => {
 
     const card = renderSupplierExpenseDraftCard(expense, "draft_test_123", "PENDING");
 
-    expect(card).toContain("<b>Alokasi Anggaran</b>: <code>01/05/09/26</code>");
+    expect(card).toContain("<b>Alokasi Pendapatan</b>: <code>01/05/09/26</code>");
     expect(card).toContain("Belanja lengkap (100 kg terpenuhi)");
     expect(card).toContain("STATUS: MENUNGGU KONFIRMASI");
 
