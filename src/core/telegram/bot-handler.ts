@@ -27,8 +27,9 @@ import {
   sendPaguOrders,
   registerDraftHandlers,
   registerMediaHandlers,
-  registerTextRouterHandler,
 } from "./handlers/index.js";
+import { registerTextRouterHandler } from "./handlers/text-router.handler.js";
+import { handleAdminTrxCallback } from "./handlers/admin-action.handler.js";
 
 // Re-export shared types and state maps for backward compatibility
 export {
@@ -345,6 +346,9 @@ export function createSppgBot(unitConfig: SPPGUnitConfig): Bot<Context> {
   registerDraftHandlers(bCtx);
   registerMediaHandlers(bCtx);
   registerTextRouterHandler(bCtx);
+
+  // Admin Real-Time Action Callbacks (1-Tap Undo / Edit)
+  bot.callbackQuery(/^admin_trx:/, (ctx) => handleAdminTrxCallback(bCtx, ctx));
 
   return bot;
 }
