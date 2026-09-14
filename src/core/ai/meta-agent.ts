@@ -177,6 +177,12 @@ export class MetaAgent {
     }
 
     // Detail Transaction: e.g. "detail EI002", "cek EI002", "lihat SPPG0126-EI002", "rincian EI002", or standalone code "EI002"
+    const hasPurchaseIndicators =
+      /\b(?:beli|belanja|nota|pembelian|bon|struk|kuitansi|kwitansi|ongkir|supplier|toko|total|rp|tunai|transfer|hutang|ref|referensi)\b/i.test(text) ||
+      /\b(?:kg|ekor|papan|buah|rak|bks|bungkus|ikat|botol|jergen|liter)\b/i.test(text) ||
+      /@|\b\d+\s*=\s*\d+/i.test(text) ||
+      text.includes("\n");
+
     const isExplicitRecord = /\b(catat|simpan|input|masukkan|rekam|tulis)\b/i.test(text);
     const isExplicitAction = /\b(ubah|ngubah|mengubah|ganti|mengganti|edit|revisi|koreksi|hapus|delete|batal(?:kan)?|tambah|nambah|menambah|tambahkan|menambahkan|masukkan|input|sisip|sisipkan|salah|harusnya|keliru|bukan|pindah)\b/i.test(text);
     const isPaguContext = /\b(?:ke|di|pada|untuk)?\s*(?:pagu|po|anggaran)\b/i.test(text);
@@ -185,13 +191,13 @@ export class MetaAgent {
     const standaloneCodeMatch = text.trim().match(/^(?:SPPG\d*[-_])?(?:[EI][A-Z]|TRX)\d+$/i);
     const specificIdInText = text.match(/\b((?:SPPG\d*[-_])?(?:[EI][A-Z]|TRX)\d+)\b/i);
 
-    if (detailPrefixMatch && !isExplicitAction) {
+    if (detailPrefixMatch && !isExplicitAction && !hasPurchaseIndicators) {
       return { type: "DETAIL_TRANSACTION", transactionId: detailPrefixMatch[1] };
     }
     if (standaloneCodeMatch) {
       return { type: "DETAIL_TRANSACTION", transactionId: standaloneCodeMatch[0] };
     }
-    if (specificIdInText && !isExplicitRecord && !isExplicitAction && !isPaguContext) {
+    if (specificIdInText && !isExplicitRecord && !isExplicitAction && !isPaguContext && !hasPurchaseIndicators) {
       return { type: "DETAIL_TRANSACTION", transactionId: specificIdInText[1] };
     }
 
