@@ -45,6 +45,7 @@ import {
 import { sendSheets, sendRekap, sendPdf } from "./report.handler.js";
 import { sendRecentTransactions, sendTransactionDetail, sendTransactionHistoryPicker } from "./transaction.handler.js";
 import { sendMyId, handleInviteCommand, sendPanduan } from "./common.handler.js";
+import { handleRevokeMemberCommand } from "./member-revocation.handler.js";
 import { cleanOrderNo } from "../../document-parser/image.parser.js";
 
 async function sendMissingFieldsPrompt(
@@ -175,6 +176,13 @@ export function registerTextRouterHandler(bCtx: BotContext) {
         }
       );
       state.activeQuickActionMsgId = sentMsg.message_id;
+      return;
+    }
+
+    // Instant Member Management Trigger via text "anggota", "staf", "member", "daftar anggota", "kelola anggota", etc.
+    const memberMatch = text.match(/^(?:\/?(?:anggota|staf|staff|member|daftarmember|daftaranggota|kelolaanggota|kelolastaf|hapusanggota|cabutakses)|(?:daftar|kelola|lihat|cek|hapus|cabut)\s+(?:anggota|staf|staff|member)|anggota|staf|staff|member)$/i);
+    if (memberMatch && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
+      await handleRevokeMemberCommand(bCtx, ctx);
       return;
     }
 
@@ -1031,6 +1039,10 @@ export function registerTextRouterHandler(bCtx: BotContext) {
 
           case "GET_PANDUAN":
             await sendPanduan(bCtx, ctx);
+            break;
+
+          case "MANAGE_MEMBERS":
+            await handleRevokeMemberCommand(bCtx, ctx);
             break;
 
           case "LIST_TRANSACTIONS":

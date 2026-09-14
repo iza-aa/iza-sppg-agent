@@ -11,6 +11,7 @@ export type MetaAgentIntent =
   | { type: "GET_SHEETS" }
   | { type: "GET_MY_ID" }
   | { type: "GET_PANDUAN" }
+  | { type: "MANAGE_MEMBERS" }
   | { type: "LIST_TRANSACTIONS"; limit?: number; filterType?: "expense" | "income" | "all" | "picker" }
   | { type: "DETAIL_TRANSACTION"; transactionId: string }
   | { type: "DELETE_TRANSACTION"; transactionId: string; transactionIds?: string[] }
@@ -110,6 +111,40 @@ export class MetaAgent {
       lower.includes("bantuan bot")
     ) {
       return { type: "GET_PANDUAN" };
+    }
+
+    // Kelola / Daftar Anggota / Staf / Member
+    if (
+      lower === "anggota" ||
+      lower === "staf" ||
+      lower === "staff" ||
+      lower === "member" ||
+      lower === "daftar anggota" ||
+      lower === "daftar staf" ||
+      lower === "daftar staff" ||
+      lower === "daftar member" ||
+      lower === "kelola anggota" ||
+      lower === "kelola staf" ||
+      lower === "kelola staff" ||
+      lower === "kelola member" ||
+      lower === "hapus anggota" ||
+      lower === "hapus staf" ||
+      lower === "hapus staff" ||
+      lower === "cabut akses" ||
+      lower === "cabut member" ||
+      lower === "list anggota" ||
+      lower === "list staf" ||
+      lower === "list member" ||
+      lower === "tim" ||
+      lower === "kelola tim" ||
+      lower.includes("daftar anggota") ||
+      lower.includes("daftar staf") ||
+      lower.includes("kelola staf") ||
+      lower.includes("kelola anggota") ||
+      lower.includes("hapus anggota") ||
+      lower.includes("cabut akses")
+    ) {
+      return { type: "MANAGE_MEMBERS" };
     }
 
     // Detail Transaction: e.g. "detail EI002", "cek EI002", "lihat SPPG0126-EI002", "rincian EI002", or standalone code "EI002"

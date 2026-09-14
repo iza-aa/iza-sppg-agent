@@ -18,12 +18,19 @@ export async function handleRevokeMemberCommand(bCtx: BotContext, ctx: Context):
   const members = await bCtx.userRepo.getMembersForUnit(bCtx.unitConfig.id);
 
   if (!members || members.length === 0) {
+    const emptyKb = new InlineKeyboard()
+      .text("➕ Undang Staf Baru", "qa:geninvite:member")
+      .text("❌ Tutup", "admin_revoke:cancel");
+
     await ctx.reply(
-      `👥 <b>KELOLA / CABUT AKSES STAF (MEMBER)</b>\n` +
+      `👥 <b>DAFTAR & KELOLA STAF LAPANGAN (MEMBER)</b>\n` +
         `Unit: <b>${escapeHtml(bCtx.unitConfig.name)}</b>\n\n` +
-        `ℹ️ Belum ada akun staf lapangan (member) aktif yang terdaftar di unit ini.\n` +
-        `Gunakan perintah <code>/invite [Nama] member</code> untuk mendaftarkan staf baru.`,
-      { parse_mode: "HTML" }
+        `ℹ️ Belum ada akun staf lapangan (member) aktif yang terdaftar di unit ini.\n\n` +
+        `Tekan tombol di bawah atau ketik <code>/invite [Nama] member</code> untuk mendaftarkan staf baru.`,
+      {
+        parse_mode: "HTML",
+        reply_markup: emptyKb,
+      }
     );
     return;
   }
@@ -31,16 +38,29 @@ export async function handleRevokeMemberCommand(bCtx: BotContext, ctx: Context):
   const lines: string[] = [
     `👥 <b>DAFTAR STAF LAPANGAN (MEMBER) AKTIF</b>`,
     `Unit: <b>${escapeHtml(bCtx.unitConfig.name)}</b>`,
+    `Total: <b>${members.length} Staf Terdaftar</b>`,
     `------------------------------------------`,
-    `Sentuh tombol staf di bawah ini untuk mencabut hak aksesnya:`,
+    `Berikut akun staf operasional aktif di unit ini:\n`,
   ];
+
+  members.forEach((m, idx) => {
+    const displayName = m.first_name || m.username || String(m.id);
+    const usernameTag = m.username ? ` (@${m.username})` : "";
+    lines.push(`${idx + 1}. 👤 <b>${escapeHtml(displayName)}</b>${escapeHtml(usernameTag)} — ID: <code>${m.id}</code>`);
+  });
+
+  lines.push(
+    `\n------------------------------------------`,
+    `• Sentuh tombol <b>[🚫 Cabut: ...]</b> untuk menonaktifkan staf.`,
+    `• Sentuh <b>[➕ Undang Staf Baru]</b> untuk mendaftarkan staf baru.`
+  );
 
   const keyboard = new InlineKeyboard();
   for (const m of members) {
     const displayName = m.first_name || m.username || String(m.id);
     keyboard.text(`🚫 Cabut: ${displayName}`, `admin_revoke:ask:${m.id}`).row();
   }
-  keyboard.text("❌ Tutup", "admin_revoke:cancel");
+  keyboard.text("➕ Undang Staf Baru", "qa:geninvite:member").text("❌ Tutup", "admin_revoke:cancel");
 
   await ctx.reply(lines.join("\n"), {
     parse_mode: "HTML",
