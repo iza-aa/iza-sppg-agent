@@ -14,13 +14,22 @@
 - **Process Manager:** **PM2** (Process name: `mbg-assistant`, ID: 3)
 - **Direct Git Remote on Local:** `vps` (`ssh://heizaaa@103.150.191.121/home/heizaaa/mbg-assistant`)
 
+### ⚠️ MANDATORY BUILD RULE:
+> [!CAUTION]
+> **JANGAN RUN `npm run build` DI VPS!**
+> RAM VPS hanya 956 MB, sehingga `tsc` akan crash karena **JavaScript heap out of memory (OOM)**.
+> **WAJIB build di Mac lokal (`npm run build`) lalu sinkronkan folder `dist/` ke VPS!**
+
 ### One-Step Deployment Command:
 ```bash
-# Push directly to the VPS repository
-GIT_SSH_COMMAND="ssh -i ~/Downloads/iza-key.pem" git push vps main
+# Otomatis:
+npm run deploy
 
-# Build TypeScript and restart PM2 on the VPS
-ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "cd /home/heizaaa/mbg-assistant && npm run build && pm2 restart mbg-assistant"
+# Atau manual:
+npm run build
+GIT_SSH_COMMAND="ssh -i ~/Downloads/iza-key.pem" git push vps main
+rsync -avz -e "ssh -i ~/Downloads/iza-key.pem" dist/ heizaaa@103.150.191.121:/home/heizaaa/mbg-assistant/dist/
+ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 restart mbg-assistant"
 ```
 
 ---

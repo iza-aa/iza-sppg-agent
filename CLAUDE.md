@@ -14,19 +14,31 @@ All production workloads run on a **dedicated Linux VPS (Biznet GIO)**.
 - **Process Manager:** **PM2** (`mbg-assistant`, ID: 3)
 - **Direct Git Remote on Local:** `vps` (`ssh://heizaaa@103.150.191.121/home/heizaaa/mbg-assistant`)
 
-### How to Deploy:
+### How to Deploy (MANDATORY WORKFLOW):
+> [!CAUTION]
+> **NEVER RUN `npm run build` ON THE VPS!**
+> The VPS has ~956 MB RAM. Running `tsc` on the VPS triggers fatal `JavaScript heap out of memory (OOM)`.
+> **ALWAYS build locally on Mac (`npm run build`) and sync `dist/` to the VPS!**
+
 ```bash
-# 1. Verify build & tests locally
+# Option A: One-command deploy via npm script
+npm run deploy
+
+# Option B: Manual step-by-step
+# 1. Verify build locally on Mac
 npm test
 npm run build
 
-# 2. Push to server git repository
+# 2. Push git commits to server
 GIT_SSH_COMMAND="ssh -i ~/Downloads/iza-key.pem" git push vps main
 
-# 3. Build & restart on server
-ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "cd /home/heizaaa/mbg-assistant && npm run build && pm2 restart mbg-assistant"
+# 3. Sync compiled dist/ directly to VPS
+rsync -avz -e "ssh -i ~/Downloads/iza-key.pem" dist/ heizaaa@103.150.191.121:/home/heizaaa/mbg-assistant/dist/
 
-# 4. Verify logs
+# 4. Restart PM2 on VPS
+ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 restart mbg-assistant"
+
+# 5. Verify logs
 ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 logs mbg-assistant --lines 30 --nostream"
 ```
 
