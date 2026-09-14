@@ -95,15 +95,20 @@ flowchart TD
 
 ---
 
-## 🚀 Panduan Setup & Deploy
+## 🚀 Panduan Deployment Produksi
 
-Sistem ini mendukung dua opsi deployment produksi 24/7:
-1. **Linux Cloud VPS (Ubuntu 24.04/26.04) via PM2**: Sangat hemat RAM (~140 MB), zero-downtime cluster, auto-restart.
-2. **Cloud Container (Docker / Render.com)**: Menggunakan Multi-Stage Alpine Dockerfile dengan `dumb-init`.
+Sistem ini berjalan aktif 24/7 di **Dedicated Linux VPS (Biznet GIO: `103.150.191.121`)** menggunakan **PM2** (`mbg-assistant`).
 
-Untuk petunjuk lengkap pengaturan database Supabase, izin Google Drive Service Account, pemasangan Google Apps Script, dan langkah deploy, silakan baca:
+> [!IMPORTANT]
+> **CATATAN DEPLOYMENT:**
+> Sistem ini **TIDAK MENGGUNAKAN RENDER.COM**.
+> Semua pembaruan kode dideploy langsung ke VPS via SSH & PM2.
 
-👉 **[SETUP.md — Panduan Setup & Deployment](SETUP.md)**
+Untuk petunjuk lengkap deployment, perintah cepat, dan monitoring server, silakan baca:
+👉 **[DEPLOY.md — Panduan Resmi Deployment VPS](DEPLOY.md)**
+
+Untuk panduan konfigurasi variabel lingkungan dan setup awal database Supabase:
+👉 **[SETUP.md — Panduan Setup & Konfigurasi](SETUP.md)**
 
 ---
 

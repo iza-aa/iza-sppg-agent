@@ -1,8 +1,14 @@
-# Panduan Deploy Render.com 24/7 (Free Tier 512 MB RAM) 🚀
+# ⚠️ DEPRECATED - JANGAN DIGUNAKAN ⚠️
 
-Panduan langkah-demi-langkah untuk mendeploy bot **MBG Assistant (Badan Gizi Nasional)** ke **Render.com** secara gratis dan berjalan aktif 24 jam sehari, 7 hari seminggu tanpa risiko *Out-of-Memory (OOM)* maupun *sleep/suspend*.
+> [!CAUTION]
+> **DOKUMEN INI SUDAH TIDAK DIGUNAKAN (DEPRECATED).**
+> Sistem MBG Assistant **TIDAK MENGGUNAKAN RENDER.COM**.
+> Server produksi resmi berjalan di **Dedicated Linux VPS (Biznet GIO: `103.150.191.121`)**.
+> Silakan rujuk ke panduan resmi: **[`DEPLOY.md`](./DEPLOY.md)**.
 
 ---
+
+# (Arsip Lama) Panduan Deploy Render.com 24/7
 
 ## 📋 Fitur Arsitektur Low-RAM yang Terpasang
 - **Single-Process Multi-Bot Engine:** Seluruh bot unit SPPG (`@sppg1bot`, `@sppg2bot`, `@sppg3bot`) berjalan dalam 1 event loop terisolasi. Baseline RAM hanya **~45–55 MB** (menghemat 115 MB RAM, menyisakan ruang lega >400 MB).
