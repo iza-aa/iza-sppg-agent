@@ -7,6 +7,7 @@ import {
   buildInviteRolePickerKeyboard,
   buildPanduanKeyboard,
 } from "../keyboards.js";
+import { handleMyInputs } from "./member-history.handler.js";
 
 export async function sendMyId(bCtx: BotContext, ctx: Context) {
   if (!ctx.from) return;
@@ -521,6 +522,31 @@ export function registerCommonHandlers(bCtx: BotContext) {
           `• Rekam suara Anda menyebutkan belanjaan dapur.`,
           ``,
           `💡 <i>Setelah dikirim, bot akan menampilkan kartu draf konfirmasi untuk Anda periksa sebelum tersimpan ke Google Sheets.</i>`,
+        ].join("\n");
+        await ctx.reply(guideText, { parse_mode: "HTML" });
+        break;
+      }
+
+      case "my_inputs": {
+        await ctx.answerCallbackQuery();
+        await handleMyInputs(bCtx, ctx);
+        break;
+      }
+
+      case "format_pagu": {
+        await ctx.answerCallbackQuery();
+        const guideText = [
+          `📋 <b>PANDUAN INPUT SURAT PESANAN SPPG (BGN)</b>`,
+          `------------------------------------------`,
+          `Jika dapur Anda menerima Surat Pesanan Bahan Makanan resmi dari Satuan Pelayanan Pemenuhan Gizi (BGN):`,
+          ``,
+          `<b>Cara Input:</b>`,
+          `1. Cukup <b>foto lembar surat pesanan</b> tersebut dengan jelas dan terang.`,
+          `2. Kirim fotonya ke chat bot ini.`,
+          `3. AI akan membaca seluruh rincian komoditas, kuantum/volume, dan harga pagu secara otomatis.`,
+          `4. Periksa draf tabel yang muncul, lalu tekan <b>[✅ Ya, Simpan]</b>.`,
+          ``,
+          `💡 <i>Data akan otomatis tersimpan rapi ke buku Pagu Pendapatan unit dapur Anda.</i>`,
         ].join("\n");
         await ctx.reply(guideText, { parse_mode: "HTML" });
         break;
