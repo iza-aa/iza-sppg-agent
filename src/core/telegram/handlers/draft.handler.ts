@@ -701,7 +701,7 @@ export function registerDraftHandlers(bCtx: BotContext) {
         const adminIds = unitAdmins.map((u) => u.id).filter((id) => id !== ctx.from?.id);
 
         if (adminIds.length > 0) {
-          if (draft.action_type === "EXPENSE" || draft.action_type === "SUPPLIER_EXPENSE") {
+          if (draft.action_type === "SUPPLIER_EXPENSE") {
             const items = draft.payload?.items || [];
             const itemSummary = items
               .map((i: any) => `${i.name || i.item_name || "Item"} (${i.qty || 1} ${i.unit || ""})`)
