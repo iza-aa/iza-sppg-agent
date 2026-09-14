@@ -45,6 +45,7 @@ import {
 import { sendSheets, sendRekap, sendPdf } from "./report.handler.js";
 import { sendRecentTransactions, sendTransactionDetail, sendTransactionHistoryPicker } from "./transaction.handler.js";
 import { sendMyId, handleInviteCommand, sendPanduan } from "./common.handler.js";
+import { cleanOrderNo } from "../../document-parser/image.parser.js";
 
 async function sendMissingFieldsPrompt(
   ctx: Context,
@@ -601,7 +602,7 @@ export function registerTextRouterHandler(bCtx: BotContext) {
         }
         await bCtx.pendingRepo.updatePayload(draft.id, draft.payload);
       } else if (state.editingField === "orderno") {
-        const cleanNo = text.trim();
+        const cleanNo = cleanOrderNo(text);
         if (cleanNo) {
           draft.payload.order_no = cleanNo;
           await bCtx.pendingRepo.updatePayload(draft.id, draft.payload);
@@ -915,7 +916,7 @@ export function registerTextRouterHandler(bCtx: BotContext) {
 
         if (isSppgOrderDraft && poCorrectionMatch) {
           const rawPo = poCorrectionMatch[1].trim();
-          const cleanPo = rawPo.toUpperCase().startsWith("PO-") ? rawPo : `PO-${rawPo.replace(/^PO\s*/i, "")}`;
+          const cleanPo = cleanOrderNo(rawPo);
           draft.payload.order_no = cleanPo;
           await bCtx.pendingRepo.updatePayload(draft.id, draft.payload);
 
@@ -1986,16 +1987,6 @@ export function registerTextRouterHandler(bCtx: BotContext) {
           }
 
           case "RECORD_TRANSACTION": {
-            if (intent.parsed.type === "SPPG_ORDER" && (await bCtx.isCallerMember(userId))) {
-              await ctx.reply(
-                `⛔ <b>Akses Dibatasi</b>\n\n` +
-                `Pencatatan <b>Nota Pesanan SPPG (Pagu Pendapatan)</b> hanya dapat dilakukan oleh Admin.\n` +
-                `Sebagai <b>Staf Operasional (Member)</b>, wewenang Anda dikhususkan untuk mencatat <b>Pengeluaran Belanja Supplier</b>.`,
-                { parse_mode: "HTML" }
-              );
-              break;
-            }
-
             let hasMultiplePagu = false;
             if (intent.parsed.type === "SUPPLIER_EXPENSE") {
               hasMultiplePagu = await enrichReceiptWithPaguContext(bCtx.unitConfig.spreadsheetId, intent.parsed.data);

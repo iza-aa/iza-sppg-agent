@@ -3,6 +3,8 @@ import type { BotContext, UserInteractionState } from "../types/bot-context.js";
 import { googleSheetsService } from "../../google/sheets.service.js";
 import { mediaVaultService, mediaBufferCache } from "../../storage/media-vault.service.js";
 import { logger } from "../../utils/logger.js";
+import { cleanOrderNo } from "../../document-parser/image.parser.js";
+import { AdminNotifierService } from "../services/admin-notifier.service.js";
 import {
   renderSppgOrderDraftCard,
   renderSppgOrderItemsDetail,
@@ -64,6 +66,9 @@ export function getDraftConfirmationReplyMarkup(
   hasMultiplePagu?: boolean
 ) {
   if (actionType === "SPPG_ORDER") {
+    if (payload?.order_no) {
+      payload.order_no = cleanOrderNo(payload.order_no);
+    }
     const isMissingOrderNo = !payload?.order_no || payload.order_no === "PO-AUTO" || payload.order_no === "-" || payload.order_no.trim() === "";
     const isMissingAmount = !payload?.total_amount || Number(payload.total_amount) <= 0;
     if (isMissingOrderNo) {
@@ -435,22 +440,21 @@ export function registerDraftHandlers(bCtx: BotContext) {
       return handleExpiredOrMissingDraft(bCtx, ctx, draft);
     }
 
-    if (draft.action_type === "SPPG_ORDER" && (await bCtx.isCallerMember(ctx.from?.id))) {
-      await bCtx.pendingRepo.updateStatus(draftId, "CANCELLED");
-      return ctx.answerCallbackQuery({
-        text: "⛔ Akses Ditolak: Member hanya memiliki hak akses untuk input Pengeluaran Belanja Supplier.",
-        show_alert: true,
-      });
-    }
-
-    if (
-      draft.action_type === "SPPG_ORDER" &&
-      (!draft.payload?.order_no || draft.payload.order_no === "PO-AUTO" || draft.payload.order_no === "-" || draft.payload.order_no.trim() === "")
-    ) {
-      return ctx.answerCallbackQuery({
-        text: "⚠️ Mohon lengkapi No Surat Pesanan (PO) terlebih dahulu!",
-        show_alert: true,
-      });
+    if (draft.action_type === "SPPG_ORDER") {
+      if (draft.payload?.order_no) {
+        draft.payload.order_no = cleanOrderNo(draft.payload.order_no);
+      }
+      if (
+        !draft.payload?.order_no ||
+        draft.payload.order_no === "PO-AUTO" ||
+        draft.payload.order_no === "-" ||
+        draft.payload.order_no.trim() === ""
+      ) {
+        return ctx.answerCallbackQuery({
+          text: "⚠️ Mohon lengkapi No Surat Pesanan (PO) terlebih dahulu!",
+          show_alert: true,
+        });
+      }
     }
 
     if (draft.action_type === "SUPPLIER_EXPENSE") {
@@ -690,6 +694,45 @@ export function registerDraftHandlers(bCtx: BotContext) {
         parse_mode: "HTML",
         link_preview_options: { is_disabled: true },
       });
+
+      // Real-time notification alert ke seluruh admin unit (Ayah) dengan tombol aksi cepat
+      try {
+        const unitAdmins = await bCtx.userRepo.getAdminsForUnit(bCtx.unitConfig.id);
+        const adminIds = unitAdmins.map((u) => u.id).filter((id) => id !== ctx.from?.id);
+
+        if (adminIds.length > 0) {
+          if (draft.action_type === "EXPENSE" || draft.action_type === "SUPPLIER_EXPENSE") {
+            const items = draft.payload?.items || [];
+            const itemSummary = items
+              .map((i: any) => `${i.name || i.item_name || "Item"} (${i.qty || 1} ${i.unit || ""})`)
+              .slice(0, 3)
+              .join(", ");
+            await AdminNotifierService.notifyExpenseSaved({
+              botApi: ctx.api,
+              adminIds,
+              unitName: bCtx.unitConfig.name,
+              authorName: recorderName,
+              storeName: draft.payload?.supplier_name || draft.payload?.store_name || "Toko Pasar",
+              totalNominal: Number(draft.payload?.total_amount) || 0,
+              transactionId: draft.payload?.transaction_id || draftId,
+              driveUrl: draft.media_url || mediaUrl,
+              itemSummary: itemSummary ? `${itemSummary}${items.length > 3 ? ` (+${items.length - 3} lainnya)` : ""}` : undefined,
+            });
+          } else if (draft.action_type === "SPPG_ORDER") {
+            await AdminNotifierService.notifyIncomeSaved({
+              botApi: ctx.api,
+              adminIds,
+              unitName: bCtx.unitConfig.name,
+              authorName: recorderName,
+              orderNo: draft.payload?.order_no || "PO-MBG",
+              totalNominal: Number(draft.payload?.total_amount) || 0,
+              itemCount: draft.payload?.items?.length || 0,
+            });
+          }
+        }
+      } catch (notifyErr) {
+        logger.warn({ notifyErr }, "Error dispatching realtime alert to admins");
+      }
     } catch (saveErr: any) {
       logger.error({ saveErr }, "Failed saving to Google Sheets, restoring draft status to PENDING");
       await bCtx.pendingRepo.updateStatus(draftId, "PENDING");
