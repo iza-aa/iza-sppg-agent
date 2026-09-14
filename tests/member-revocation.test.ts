@@ -74,7 +74,8 @@ describe("Member Revocation", () => {
     expect(replyText).toContain("PENGGUNA");
     expect(replyText).toContain("STAF LAPANGAN");
     const replyMarkup = mockCtx.reply.mock.calls[0][1].reply_markup;
-    expect(replyMarkup.inline_keyboard[0][0].callback_data).toBe("admin_revoke:ask:12345");
+    expect(replyMarkup.inline_keyboard[0][0].callback_data).toBe("admin_role:ask:12345:admin");
+    expect(replyMarkup.inline_keyboard[0][1].callback_data).toBe("admin_revoke:ask:12345");
   });
 
   it("handles /users command and displays multi-unit directory with admins and super admins", async () => {
@@ -107,5 +108,177 @@ describe("Member Revocation", () => {
     expect(replyText).toContain("Heizaaa");
     expect(replyText).toContain("M R");
     expect(replyText).toContain("Siti Rahma");
+  });
+
+  describe("Role Changing (Admin <-> Member)", () => {
+    it("allows Super Admin to demote Admin to Member", async () => {
+      const mockSupabase = {
+        from: vi.fn().mockReturnValue({
+          update: vi.fn().mockReturnValue({
+            eq: vi.fn().mockResolvedValue({ error: null }),
+          }),
+        }),
+      } as any;
+
+      const repo = new UserRepository(mockSupabase);
+      vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 100000001);
+      vi.spyOn(repo, "getUser").mockImplementation(async (id) => {
+        if (id === 100000003) return { id: 100000003, role: "admin", status: "active", first_name: "M R" } as any;
+        return null;
+      });
+
+      const res = await repo.changeUserRole(100000003, "member", 100000001);
+      expect(res.success).toBe(true);
+      expect(res.newRole).toBe("member");
+      expect(res.previousRole).toBe("admin");
+      expect(res.targetName).toBe("M R");
+    });
+
+    it("allows Super Admin to promote Member to Admin", async () => {
+      const mockSupabase = {
+        from: vi.fn().mockReturnValue({
+          update: vi.fn().mockReturnValue({
+            eq: vi.fn().mockResolvedValue({ error: null }),
+          }),
+        }),
+      } as any;
+
+      const repo = new UserRepository(mockSupabase);
+      vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 100000001);
+      vi.spyOn(repo, "getUser").mockImplementation(async (id) => {
+        if (id === 12345) return { id: 12345, role: "member", status: "active", first_name: "Budi" } as any;
+        return null;
+      });
+
+      const res = await repo.changeUserRole(12345, "admin", 100000001);
+      expect(res.success).toBe(true);
+      expect(res.newRole).toBe("admin");
+      expect(res.previousRole).toBe("member");
+    });
+
+    it("rejects non-super admin from changing user role", async () => {
+      const mockSupabase = {} as any;
+      const repo = new UserRepository(mockSupabase);
+      vi.spyOn(repo, "isSuperAdmin").mockResolvedValue(false);
+
+      const res = await repo.changeUserRole(12345, "admin", 999999);
+      expect(res.success).toBe(false);
+      expect(res.message).toContain("Hanya Super Admin");
+    });
+
+    it("strictly prevents modifying Super Admin role", async () => {
+      const mockSupabase = {} as any;
+      const repo = new UserRepository(mockSupabase);
+      vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 100000001);
+
+      const res = await repo.changeUserRole(100000001, "member", 100000001);
+      expect(res.success).toBe(false);
+      expect(res.message).toContain("Super Admin tidak dapat diubah");
+    });
+
+    it("handles /ubahperan command with valid arguments and notifies user", async () => {
+      const { handleRoleChangeCommand } = await import(
+        "../src/core/telegram/handlers/member-revocation.handler.js"
+      );
+
+      const mockCtx = {
+        from: { id: 100000001 },
+        match: "100000003 member",
+        reply: vi.fn(),
+        api: {
+          sendMessage: vi.fn().mockResolvedValue(true),
+        },
+      } as any;
+
+      const mockBCtx = {
+        unitConfig: { name: "SPPG Patila", id: "sppg_patila" },
+        userRepo: {
+          isSuperAdmin: vi.fn().mockResolvedValue(true),
+          changeUserRole: vi.fn().mockResolvedValue({
+            success: true,
+            message: "Berhasil",
+            targetName: "M R",
+            previousRole: "admin",
+            newRole: "member",
+            sppgAssignedId: "sppg_patila",
+          }),
+        },
+      } as any;
+
+      await handleRoleChangeCommand(mockBCtx, mockCtx);
+      expect(mockCtx.reply).toHaveBeenCalled();
+      const replyText = mockCtx.reply.mock.calls[0][0];
+      expect(replyText).toContain("BERHASIL DIUBAH");
+      expect(replyText).toContain("M R");
+      expect(replyText).toContain("Staf Lapangan (Member)");
+
+      // Verified direct notification to target user
+      expect(mockCtx.api.sendMessage).toHaveBeenCalledWith(
+        100000003,
+        expect.stringContaining("Pembaruan Hak Akses Akun MBG"),
+        expect.any(Object)
+      );
+    });
+
+    it("handles role change callback confirmation flow", async () => {
+      const { handleRoleChangeCallback } = await import(
+        "../src/core/telegram/handlers/member-revocation.handler.js"
+      );
+
+      const mockCtxAsk = {
+        from: { id: 100000001 },
+        callbackQuery: { data: "admin_role:ask:100000003:member" },
+        answerCallbackQuery: vi.fn(),
+        editMessageText: vi.fn(),
+      } as any;
+
+      const mockBCtx = {
+        unitConfig: { name: "SPPG Patila", id: "sppg_patila" },
+        userRepo: {
+          isSuperAdmin: vi.fn().mockResolvedValue(true),
+          getUser: vi.fn().mockResolvedValue({
+            id: 100000003,
+            first_name: "M R",
+            role: "admin",
+            status: "active",
+            sppg_assigned_id: "sppg_patila",
+          }),
+          changeUserRole: vi.fn().mockResolvedValue({
+            success: true,
+            message: "Berhasil",
+            targetName: "M R",
+            previousRole: "admin",
+            newRole: "member",
+            sppgAssignedId: "sppg_patila",
+          }),
+        },
+      } as any;
+
+      await handleRoleChangeCallback(mockBCtx, mockCtxAsk);
+      expect(mockCtxAsk.editMessageText).toHaveBeenCalled();
+      const askText = mockCtxAsk.editMessageText.mock.calls[0][0];
+      expect(askText).toContain("KONFIRMASI PENURUNAN PERAN KE MEMBER");
+      expect(askText).toContain("M R");
+
+      const mockCtxConfirm = {
+        from: { id: 100000001 },
+        callbackQuery: { data: "admin_role:confirm:100000003:member" },
+        answerCallbackQuery: vi.fn(),
+        editMessageText: vi.fn(),
+        api: {
+          sendMessage: vi.fn().mockResolvedValue(true),
+        },
+      } as any;
+
+      await handleRoleChangeCallback(mockBCtx, mockCtxConfirm);
+      expect(mockCtxConfirm.editMessageText).toHaveBeenCalled();
+      const confirmText = mockCtxConfirm.editMessageText.mock.calls[0][0];
+      expect(confirmText).toContain("BERHASIL DIPERBARUI");
+      expect(mockCtxConfirm.api.sendMessage).toHaveBeenCalledWith(
+        100000003,
+        expect.stringContaining("Pembaruan Hak Akses Akun MBG"),
+        expect.any(Object)
+      );
+    });
   });
 });

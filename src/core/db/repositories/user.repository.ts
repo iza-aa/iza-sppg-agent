@@ -244,6 +244,76 @@ export class UserRepository {
     return this.revokeUserAccess(targetUserId, callerUserId);
   }
 
+  async changeUserRole(
+    targetUserId: number,
+    newRole: "admin" | "member",
+    callerUserId: number
+  ): Promise<{
+    success: boolean;
+    message: string;
+    targetName?: string;
+    previousRole?: "super_admin" | "admin" | "member";
+    newRole?: "admin" | "member";
+    sppgAssignedId?: string;
+  }> {
+    const callerIsSuperAdmin = await this.isSuperAdmin(callerUserId);
+    if (!callerIsSuperAdmin) {
+      return { success: false, message: "Akses ditolak: Hanya Super Admin yang dapat mengubah peran pengguna." };
+    }
+
+    // Protection: Super Admin role cannot be changed
+    if (targetUserId === PRIMARY_SUPER_ADMIN_ID || (await this.isSuperAdmin(targetUserId))) {
+      return { success: false, message: "Akses ditolak: Peran Super Admin tidak dapat diubah." };
+    }
+
+    const targetUser = await this.getUser(targetUserId);
+    if (!targetUser) {
+      return { success: false, message: "Pengguna tidak ditemukan." };
+    }
+
+    if (targetUser.role === newRole) {
+      const currentRoleLabel = newRole === "admin" ? "Admin Operasional" : "Staf Lapangan (Member)";
+      return { success: false, message: `Pengguna sudah berstatus sebagai ${currentRoleLabel}.` };
+    }
+
+    const previousRole = targetUser.role;
+    const targetName = targetUser.first_name || targetUser.username || String(targetUserId);
+
+    // Update in-memory cache and whitelist sets immediately
+    const updatedUser: SppgUser = {
+      ...targetUser,
+      role: newRole,
+      status: "active",
+    };
+    this.cachedUsers.set(targetUserId, updatedUser);
+    this.allowedIdsSet.add(targetUserId);
+    if (newRole === "member") {
+      this.superAdminIdsSet.delete(targetUserId);
+    }
+
+    try {
+      await this.supabase
+        .from("sppg_users")
+        .update({ role: newRole, status: "active", updated_at: new Date().toISOString() })
+        .eq("id", targetUserId);
+
+      const newRoleLabel = newRole === "admin" ? "Admin Operasional" : "Staf Lapangan (Member)";
+      return {
+        success: true,
+        message: `Peran untuk ${targetName} berhasil diubah menjadi ${newRoleLabel}.`,
+        targetName,
+        previousRole,
+        newRole,
+        sppgAssignedId: targetUser.sppg_assigned_id,
+      };
+    } catch (err) {
+      logger.error({ err, targetUserId, newRole }, "Error updating user role in Supabase");
+      // Revert cache if DB update fails
+      this.cachedUsers.set(targetUserId, targetUser);
+      return { success: false, message: "Gagal memperbarui peran pengguna di database." };
+    }
+  }
+
   async getUser(telegramUserId: number): Promise<SppgUser | null> {
     if (telegramUserId === PRIMARY_SUPER_ADMIN_ID) {
       return {

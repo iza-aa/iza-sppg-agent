@@ -31,7 +31,7 @@ import {
 import { registerTextRouterHandler } from "./handlers/text-router.handler.js";
 import { handleAdminTrxCallback } from "./handlers/admin-action.handler.js";
 import { handleCorrectionCallback } from "./handlers/member-history.handler.js";
-import { handleRevokeMemberCallback } from "./handlers/member-revocation.handler.js";
+import { handleRevokeMemberCallback, handleRoleChangeCallback } from "./handlers/member-revocation.handler.js";
 
 // Re-export shared types and state maps for backward compatibility
 export {
@@ -357,8 +357,9 @@ export function createSppgBot(unitConfig: SPPGUnitConfig): Bot<Context> {
     handleCorrectionCallback(bCtx, ctx)
   );
 
-  // Admin Member Revocation Callbacks
+  // Admin Member Revocation & Role Callbacks
   bot.callbackQuery(/^admin_revoke:/, (ctx) => handleRevokeMemberCallback(bCtx, ctx));
+  bot.callbackQuery(/^admin_role:/, (ctx) => handleRoleChangeCallback(bCtx, ctx));
 
   return bot;
 }
