@@ -576,6 +576,148 @@ git commit -m "feat(member): add member quick action keyboard and self-history v
 
 ---
 
+### Task 6: Fitur Hapus / Cabut Akses Anggota (`/hapusanggota`)
+
+**Files:**
+- Modify: `src/core/db/repositories/user.repository.ts` (tambah `getMembersForUnit` dan `revokeMemberAccess`)
+- Create: `src/core/telegram/handlers/member-revocation.handler.ts`
+- Modify: `src/core/telegram/bot-handler.ts` (daftarkan command `/hapusanggota` dan callback `admin_revoke:.*`)
+- Create: `tests/security/member-revocation.spec.ts`
+
+**Interfaces:**
+- Consumes: `userRepo.revokeMemberAccess(targetId, adminId): Promise<boolean>`
+- Produces:
+  ```typescript
+  export async function handleRevokeMemberCommand(bCtx: BotContext, ctx: Context): Promise<void>;
+  export async function handleRevokeMemberCallback(bCtx: BotContext, ctx: Context): Promise<void>;
+  ```
+
+- [ ] **Step 1: Tulis unit test untuk pencabutan akses anggota**
+
+```typescript
+// tests/security/member-revocation.spec.ts
+import { describe, it, expect, vi } from "vitest";
+import { UserRepository } from "../../src/core/db/repositories/user.repository.js";
+
+describe("Member Revocation", () => {
+  it("allows admin to revoke member access and blocks user immediately", async () => {
+    const mockSupabase = {
+      from: vi.fn().mockReturnValue({
+        update: vi.fn().mockReturnValue({
+          eq: vi.fn().mockResolvedValue({ error: null }),
+        }),
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            single: vi.fn().mockResolvedValue({
+              data: { id: 12345, role: "member", status: "active" },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    } as any;
+
+    const repo = new UserRepository(mockSupabase);
+    const success = await repo.revokeMemberAccess(12345, 100000001);
+    expect(success).toBe(true);
+    expect(await repo.isAllowed(12345)).toBe(false);
+  });
+
+  it("prevents revoking super_admin or admin accounts", async () => {
+    const mockSupabase = {
+      from: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({
+            single: vi.fn().mockResolvedValue({
+              data: { id: 100000001, role: "super_admin", status: "active" },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    } as any;
+
+    const repo = new UserRepository(mockSupabase);
+    const success = await repo.revokeMemberAccess(100000001, 100000001);
+    expect(success).toBe(false);
+  });
+});
+```
+
+- [ ] **Step 2: Jalankan test dan pastikan gagal**
+
+Run: `npx vitest run tests/security/member-revocation.spec.ts`  
+Expected: FAIL
+
+- [ ] **Step 3: Implementasikan `revokeMemberAccess` di `UserRepository` dan handler `/hapusanggota`**
+
+Update `src/core/db/repositories/user.repository.ts`:
+```typescript
+  async getMembersForUnit(sppgAssignedId: string): Promise<SppgUser[]> {
+    try {
+      const { data, error } = await this.supabase
+        .from("sppg_users")
+        .select("*")
+        .eq("status", "active")
+        .eq("role", "member")
+        .eq("sppg_assigned_id", sppgAssignedId);
+
+      if (error || !data) return [];
+      return data as SppgUser[];
+    } catch {
+      return [];
+    }
+  }
+
+  async revokeMemberAccess(targetUserId: number, callerUserId: number): Promise<boolean> {
+    const callerIsAdmin = await this.isAdminOrSuperAdmin(callerUserId);
+    if (!callerIsAdmin) return false;
+
+    // Safety: Cannot revoke super_admin
+    if (await this.isSuperAdmin(targetUserId) || targetUserId === PRIMARY_SUPER_ADMIN_ID) {
+      return false;
+    }
+
+    const targetUser = await this.getUser(targetUserId);
+    if (!targetUser || targetUser.role !== "member") {
+      return false;
+    }
+
+    // Remove from in-memory caches
+    this.allowedIdsSet.delete(targetUserId);
+    this.cachedUsers.delete(targetUserId);
+
+    try {
+      await this.supabase
+        .from("sppg_users")
+        .update({ status: "blocked", updated_at: new Date().toISOString() })
+        .eq("id", targetUserId);
+      return true;
+    } catch (err) {
+      logger.error({ err, targetUserId }, "Failed to revoke member in Supabase");
+      return false;
+    }
+  }
+```
+
+Buat `src/core/telegram/handlers/member-revocation.handler.ts`:
+- Handle command `/hapusanggota`: menampilkan daftar anggota aktif di unit dapur dengan tombol hapus.
+- Handle callback `admin_revoke:confirm:<targetId>`: memvalidasi admin, memblokir akun anggota, dan mengedit pesan dengan notifikasi sukses.
+
+- [ ] **Step 4: Jalankan test dan pastikan PASS**
+
+Run: `npx vitest run tests/security/member-revocation.spec.ts`  
+Expected: PASS
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/core/db/repositories/user.repository.ts src/core/telegram/handlers/member-revocation.handler.ts tests/security/member-revocation.spec.ts src/core/telegram/bot-handler.ts
+git commit -m "feat(security): add member revocation functionality (/hapusanggota)"
+```
+
+---
+
 ## Plan Self-Review & Verification
 
 1. **Spec Coverage**:
@@ -584,5 +726,7 @@ git commit -m "feat(member): add member quick action keyboard and self-history v
    - SPPG Order diizinkan untuk Member: Di-cover di Task 4.
    - Respon Bersih & Keyboard Anggota: Di-cover di Task 4 & Task 5.
    - Minta Koreksi ke Ayah: Di-cover di Task 5.
+   - Fitur Hapus / Cabut Akses Anggota: Di-cover di Task 6.
 2. **No Placeholders**: Semua kode implementasi, types, dan perintah test tercantum secara konkret.
 3. **Execution Readiness**: Siap dieksekusi dengan subagent-driven development atau inline execution.
+
