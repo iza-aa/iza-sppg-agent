@@ -73,22 +73,14 @@ export class UserRepository {
   }
 
   async isSuperAdmin(telegramUserId: number): Promise<boolean> {
+    const user = await this.getUser(telegramUserId);
+    if (user) {
+      return user.role === "super_admin" && user.status === "active";
+    }
+
     if (this.superAdminIdsSet.has(telegramUserId)) {
       return true;
     }
-
-    try {
-      const { data } = await this.supabase
-        .from("sppg_users")
-        .select("role, status")
-        .eq("id", telegramUserId)
-        .single();
-
-      if (data && data.status === "active" && data.role === "super_admin") {
-        this.superAdminIdsSet.add(telegramUserId);
-        return true;
-      }
-    } catch {}
 
     return false;
   }
@@ -112,9 +104,9 @@ export class UserRepository {
   async getAdminsForUnit(sppgAssignedId: string): Promise<SppgUser[]> {
     const adminMap = new Map<number, SppgUser>();
 
-    // 1. Always include PRIMARY_SUPER_ADMIN_ID
+    // 1. Include PRIMARY_SUPER_ADMIN_ID if admin or super_admin
     const primaryAdmin = await this.getUser(PRIMARY_SUPER_ADMIN_ID);
-    if (primaryAdmin) {
+    if (primaryAdmin && (primaryAdmin.role === "super_admin" || primaryAdmin.role === "admin")) {
       adminMap.set(PRIMARY_SUPER_ADMIN_ID, primaryAdmin);
     }
 
@@ -315,16 +307,6 @@ export class UserRepository {
   }
 
   async getUser(telegramUserId: number): Promise<SppgUser | null> {
-    if (telegramUserId === PRIMARY_SUPER_ADMIN_ID) {
-      return {
-        id: PRIMARY_SUPER_ADMIN_ID,
-        username: "heizaa4",
-        first_name: "Heizaaa",
-        role: "super_admin",
-        status: "active",
-      };
-    }
-
     if (this.cachedUsers.has(telegramUserId)) {
       return this.cachedUsers.get(telegramUserId)!;
     }
@@ -343,6 +325,16 @@ export class UserRepository {
       }
     } catch (err) {
       logger.debug({ err, telegramUserId }, "Error fetching user from database");
+    }
+
+    if (telegramUserId === PRIMARY_SUPER_ADMIN_ID) {
+      return {
+        id: PRIMARY_SUPER_ADMIN_ID,
+        username: "heizaa4",
+        first_name: "Heizaaa",
+        role: "super_admin",
+        status: "active",
+      };
     }
 
     return null;
