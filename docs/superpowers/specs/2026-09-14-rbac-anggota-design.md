@@ -34,6 +34,7 @@ Sistem menggunakan 3 level peran di database (`sppg_users`):
 | **Cetak Dokumen SPJ Resmi (`/pdf`)** | ✅ | ✅ | ⛔ | Dokumen pertanggungjawaban hukum pimpinan vendor. |
 | **Buka Tautan Google Sheets (`/sheets`)** | ✅ | ✅ | ⛔ | Mencegah perubahan data spreadsheet secara langsung. |
 | **Undang / Kelola Staf Baru (`/invite`)** | ✅ | ✅ | ⛔ | Hanya Admin yang berhak menambahkan pengguna ke unit. |
+| **Hapus / Cabut Akses Anggota (`/hapusanggota`)** | ✅ | ✅ | ⛔ | Khusus Admin/Super Admin untuk memblokir/mencabut akses staf lapangan. |
 | **Daftar Input Mandiri Hari Ini** | ✅ | ✅ | ✅ | Staf hanya dapat melihat daftar nota yang diinput oleh akunnya hari ini. |
 
 ---
@@ -150,6 +151,20 @@ Jika staf menekan `[🕒 Input Saya Hari Ini]`:
 
    [✅ Setujui Hapus Baris]   [❌ Tolak Permohonan]
    ```
+
+---
+
+### 4.5 Fitur Hapus / Cabut Akses Anggota (`/hapusanggota`)
+
+Untuk memastikan keamanan jika staf berhenti bekerja atau berganti penugasan, Admin/Super Admin diberikan kontrol penuh mencabut akses anggota:
+1. **Perintah Telegram**: `/hapusanggota` atau tombol menu `[👥 Kelola / Cabut Akses Staf]`.
+2. **Daftar Staf Unit**: Bot menampilkan seluruh pengguna berstatus aktif dengan peran `member` di unit tersebut.
+3. **Tombol Konfirmasi Aman**:
+   - Menampilkan konfirmasi 2 langkah: `⚠️ Yakin ingin mencabut akses [Nama Staf] (ID: [TelegramID]) dari unit [NamaUnit]?`
+   - Tombol: `[🚫 Ya, Cabut Akses]` | `[❌ Batal]`.
+4. **Proteksi Sistem**:
+   - `super_admin` dan `admin` tidak bisa dihapus melalui alur ini.
+   - User yang dicabut aksesnya langsung dialihkan statusnya ke `blocked` di Supabase dan dihapus dari cache whitelist memori `UserRepository`. Jika ia mengirim pesan lagi, bot otomatis membalas: `⛔ Akses Anda ke bot ini telah dinonaktifkan oleh Admin.`
 
 ---
 
