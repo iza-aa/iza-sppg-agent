@@ -199,17 +199,20 @@ describe("Telegram Bot Handler & Formatting Module", () => {
     expect(adminButtons).toContain("🌐 Buka Sheets");
     expect(adminButtons).toContain("🔍 Riwayat Transaksi");
     expect(adminButtons).toContain("🎟️ Undang Staf");
+    expect(adminButtons).toContain("👥 Kelola / Hapus Staf");
     expect(adminButtons).toContain("🆔 Cek Akun");
 
     const memberKb = buildStartQuickActionKeyboard("member");
     const memberButtons = memberKb.inline_keyboard.flat().map((b: any) => b.text);
     expect(memberButtons).toContain("✍️ Format Belanja");
+    expect(memberButtons).toContain("🕒 Input Saya Hari Ini");
     expect(memberButtons).toContain("🆔 Cek Akun");
     expect(memberButtons).toContain("💡 Tanya Menu & Gizi MBG");
     // Member keyboard MUST NOT contain admin-only buttons
     expect(memberButtons).not.toContain("📊 Rekap Margin");
     expect(memberButtons).not.toContain("📄 Cetak SPJ");
     expect(memberButtons).not.toContain("🌐 Buka Sheets");
+    expect(memberButtons).not.toContain("👥 Kelola / Hapus Staf");
 
     const inviteKb = buildInviteRolePickerKeyboard();
     const inviteButtons = inviteKb.inline_keyboard.flat().map((b: any) => b.text);

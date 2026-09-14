@@ -41,12 +41,12 @@ export async function handleMyInputs(bCtx: BotContext, ctx: Context): Promise<vo
     const recent = transactions.slice(0, 5);
     recent.forEach((t, idx) => {
       lines.push(
-        `${idx + 1}. 🏷️ <b>${escapeHtml(t.supplierName || "Toko Pasar")}</b>\n` +
+        `${idx + 1}. 🏷️ <b>${escapeHtml(t.title || "Toko Pasar")}</b>\n` +
           `   • Nominal: <b>${formatRupiah(t.amount)}</b>\n` +
           `   • Tanggal: ${escapeHtml(t.date || "-")}\n` +
-          `   • ID: <code>${escapeHtml(t.transactionId)}</code>`
+          `   • ID: <code>${escapeHtml(t.id)}</code>`
       );
-      keyboard.text(`🚨 Minta Koreksi (${t.transactionId})`, `req_corr:${t.transactionId}`).row();
+      keyboard.text(`🚨 Minta Koreksi (${t.id})`, `req_corr:${t.id}`).row();
     });
 
     lines.push(

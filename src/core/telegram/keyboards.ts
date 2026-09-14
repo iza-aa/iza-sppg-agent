@@ -375,7 +375,7 @@ export function buildStartQuickActionKeyboard(role: "super_admin" | "admin" | "m
   const kb = new InlineKeyboard();
 
   if (role === "member") {
-    kb.text("📝 Format Belanja", "qa:format_belanja")
+    kb.text("✍️ Format Belanja", "qa:format_belanja")
       .text("📋 Panduan Foto PO", "qa:format_pagu")
       .row()
       .text("🕒 Input Saya Hari Ini", "qa:my_inputs")
