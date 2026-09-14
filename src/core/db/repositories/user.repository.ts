@@ -109,6 +109,37 @@ export class UserRepository {
     }
   }
 
+  async getAdminsForUnit(sppgAssignedId: string): Promise<SppgUser[]> {
+    const adminMap = new Map<number, SppgUser>();
+
+    // 1. Always include PRIMARY_SUPER_ADMIN_ID
+    const primaryAdmin = await this.getUser(PRIMARY_SUPER_ADMIN_ID);
+    if (primaryAdmin) {
+      adminMap.set(PRIMARY_SUPER_ADMIN_ID, primaryAdmin);
+    }
+
+    // 2. Fetch admins & super_admins from database
+    try {
+      const { data, error } = await this.supabase
+        .from("sppg_users")
+        .select("*")
+        .eq("status", "active")
+        .in("role", ["admin", "super_admin"]);
+
+      if (!error && data) {
+        for (const row of data) {
+          if (row.role === "super_admin" || row.sppg_assigned_id === sppgAssignedId) {
+            adminMap.set(row.id, row as SppgUser);
+          }
+        }
+      }
+    } catch (err) {
+      logger.debug({ err, sppgAssignedId }, "Error querying unit admins from Supabase");
+    }
+
+    return Array.from(adminMap.values());
+  }
+
   async getUser(telegramUserId: number): Promise<SppgUser | null> {
     if (telegramUserId === PRIMARY_SUPER_ADMIN_ID) {
       return {
