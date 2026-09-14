@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterAll } from "vitest";
 import { getSupabaseClient } from "../src/core/db/supabase.js";
 import { UserRepository } from "../src/core/db/repositories/user.repository.js";
 import { PendingActionRepository } from "../src/core/db/repositories/pending-action.repository.js";
@@ -7,6 +7,11 @@ describe("Database Repositories & State Machine", () => {
   const supabase = getSupabaseClient();
   const userRepo = new UserRepository(supabase);
   const pendingRepo = new PendingActionRepository(supabase);
+
+  afterAll(async () => {
+    // Clean up temporary integration test users so they don't pollute production database
+    await supabase.from("sppg_users").delete().in("id", [777777, 888888, 999999]);
+  });
 
   it("should allow verified user or fallback to open whitelist during development", async () => {
     const isAllowed = await userRepo.isAllowed(123456789);
