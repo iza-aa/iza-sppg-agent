@@ -86,17 +86,6 @@ export async function handleIncomingImage(bCtx: BotContext, ctx: Context, fileId
       }
     }
 
-    if (actionType === "SPPG_ORDER" && (await bCtx.isCallerMember(userId))) {
-      await ctx.reply(
-        `⛔ <b>Akses Dibatasi</b>\n\n` +
-        `Foto yang Anda kirim terdeteksi sebagai <b>Nota Pesanan SPPG (Pagu Pendapatan)</b>.\n` +
-        `Sebagai <b>Staf Operasional (Member)</b>, wewenang Anda dikhususkan untuk mencatat <b>Pengeluaran Belanja Supplier</b>.\n\n` +
-        `👉 Pencatatan Nota Pesanan SPPG hanya dapat dilakukan oleh Admin.`,
-        { parse_mode: "HTML" }
-      );
-      return;
-    }
-
     // Enrich with Pagu candidates if supplier receipt
     let hasMultiplePagu = false;
     if (actionType === "SUPPLIER_EXPENSE" && supplierReceiptResult) {
@@ -196,18 +185,6 @@ export function registerMediaHandlers(bCtx: BotContext) {
       }
 
       if (result.transaction) {
-        if (result.transaction.type === "SPPG_ORDER" && (await bCtx.isCallerMember(userId))) {
-          await ctx.reply(
-            `🎙️ <i>"${escapeHtml(result.transcription)}"</i>\n\n` +
-            `⛔ <b>Akses Dibatasi</b>\n\n` +
-            `Pesan suara Anda terdeteksi sebagai <b>Nota Pesanan SPPG (Pagu Pendapatan)</b>.\n` +
-            `Sebagai <b>Staf Operasional (Member)</b>, wewenang Anda dikhususkan untuk mencatat <b>Pengeluaran Belanja Supplier</b>.\n\n` +
-            `👉 Pencatatan Nota Pesanan SPPG hanya dapat dilakukan oleh Admin.`,
-            { parse_mode: "HTML" }
-          );
-          return;
-        }
-
         let hasMultiplePagu = false;
         if (result.transaction.type === "SUPPLIER_EXPENSE") {
           hasMultiplePagu = await enrichReceiptWithPaguContext(bCtx.unitConfig.spreadsheetId, result.transaction.data);
@@ -398,17 +375,6 @@ export function registerMediaHandlers(bCtx: BotContext) {
         if (!parsedPdf) {
           await ctx.reply(
             `📄 <b>Dokumen PDF Diterima</b>\n\n• File: <code>${escapeHtml(doc.file_name || "dokumen.pdf")}</code>\n\n⚠️ AI OCR saat ini tidak dapat membaca rincian tabel secara otomatis. Silakan input ringkasan pesanan atau transaksi via chat teks.`,
-            { parse_mode: "HTML" }
-          );
-          return;
-        }
-
-        if (parsedPdf.type === "SPPG_ORDER" && (await bCtx.isCallerMember(userId))) {
-          await ctx.reply(
-            `⛔ <b>Akses Dibatasi</b>\n\n` +
-            `Dokumen PDF yang Anda kirim terdeteksi sebagai <b>Nota Pesanan SPPG (Pagu Pendapatan)</b>.\n` +
-            `Sebagai <b>Staf Operasional (Member)</b>, wewenang Anda dikhususkan untuk mencatat <b>Pengeluaran Belanja Supplier</b>.\n\n` +
-            `👉 Pencatatan Nota Pesanan SPPG hanya dapat dilakukan oleh Admin.`,
             { parse_mode: "HTML" }
           );
           return;
