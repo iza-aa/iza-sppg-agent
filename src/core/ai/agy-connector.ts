@@ -520,6 +520,87 @@ export class AgyConnector {
     // Layer 3: Static Fallback (Always succeeds, never fails)
     return staticConversationalReply(sppgUnitName);
   }
+
+  /**
+   * Emergency Vision Fallback (Level 2):
+   * When all Gemini SDK keys/models fail, saves image to temporary file and spawns agy CLI with file access.
+   */
+  async executeVisionFallback(
+    imageBuffer: Buffer,
+    mimeType: string,
+    systemPrompt: string
+  ): Promise<any> {
+    const ext = mimeType.includes("pdf") ? "pdf" : mimeType.includes("png") ? "png" : "jpg";
+    const tempFilePath = path.join("/tmp", `mbg-vision-fb-${Date.now()}.${ext}`);
+
+    try {
+      fs.writeFileSync(tempFilePath, imageBuffer);
+      const binaryPath = this.resolveAgyBinary(this.agyCliPath);
+      logger.info({ binaryPath, tempFilePath }, "Executing Level 2 Vision fallback via agy CLI...");
+
+      return await new Promise<any>((resolve, reject) => {
+        const prompt = `${systemPrompt}\n\nPeriksa file gambar/dokumen pada path: ${tempFilePath}. Ekstrak data dan kembalikan HANYA format JSON valid tanpa kata pengantar atau markdown block.`;
+        const homeDir = REDACTED || "/home/heizaaa";
+        const extendedPath = `${process.env.PATH || ""}:/usr/local/bin:/usr/bin:/bin:${homeDir}/.local/bin:${homeDir}/.gemini/antigravity/bin`;
+
+        const child = spawn(
+          binaryPath,
+          [
+            "--dangerously-skip-permissions",
+            "-p",
+            prompt,
+            `--model=${env.AGY_MODEL_LOW || "gemini-3.7-flash-low"}`,
+          ],
+          {
+            env: {
+              ...process.env,
+              PATH: extendedPath,
+            },
+          }
+        );
+
+        let stdout = "";
+        let stderr = "";
+        const timer = setTimeout(() => {
+          try { child.kill("SIGKILL"); } catch {}
+          reject(new Error("AGY vision fallback timed out after 45s"));
+        }, 45000);
+
+        child.stdout.on("data", (chunk) => {
+          stdout += chunk.toString();
+        });
+
+        child.stderr.on("data", (chunk) => {
+          stderr += chunk.toString();
+        });
+
+        child.on("close", (code) => {
+          clearTimeout(timer);
+          if (code !== 0 && !stdout.trim()) {
+            reject(new Error(`AGY vision CLI exited with code ${code}: ${stderr}`));
+            return;
+          }
+          try {
+            const parsed = this.safeParseJson(stdout);
+            resolve(parsed);
+          } catch (parseErr) {
+            reject(parseErr);
+          }
+        });
+
+        child.on("error", (err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+      });
+    } finally {
+      if (fs.existsSync(tempFilePath)) {
+        try {
+          fs.unlinkSync(tempFilePath);
+        } catch {}
+      }
+    }
+  }
 }
 
 export const agyConnector = new AgyConnector();

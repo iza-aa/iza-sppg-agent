@@ -61,8 +61,8 @@ describe("Pagu Allocation Gating & Transaction Linking Tests", () => {
         "PENDING"
       );
 
-      expect(card).toContain("Alokasi Anggaran</b>: ❓ <i>Belum ditentukan</i>");
-      expect(card).toContain("STATUS: MENUNGGU ALOKASI PAGU");
+      expect(card).toContain("Alokasi Pendapatan</b>: ❓ <i>Belum ditentukan</i>");
+      expect(card).toContain("STATUS: MENUNGGU ALOKASI PENDAPATAN");
       expect(card).not.toContain("STATUS: MENUNGGU KONFIRMASI");
     });
 
