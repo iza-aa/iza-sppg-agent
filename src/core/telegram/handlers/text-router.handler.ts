@@ -193,22 +193,12 @@ export function registerTextRouterHandler(bCtx: BotContext) {
       return;
     }
 
-    // Instant Role Change Trigger via natural text: "ubah peran <id> <role>", "jadikan member <id>", "jadikan admin <id>"
-    const roleMatch = text.match(/^(?:(?:\/?(?:ubahperan|changerole|setrole|gantiperan)|(?:ubah|ganti)\s+peran)\s+(\d+)\s+(admin|member)|(?:jadikan|promosikan|turunkan)\s+(?:ke\s+)?(admin|member)\s+(\d+)|(?:jadikan|promosikan|turunkan)\s+(\d+)\s+(?:ke\s+)?(admin|member))$/i);
-    if (roleMatch && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
-      let targetId = "";
-      let role = "";
-      if (roleMatch[1] && roleMatch[2]) {
-        targetId = roleMatch[1];
-        role = roleMatch[2];
-      } else if (roleMatch[3] && roleMatch[4]) {
-        role = roleMatch[3];
-        targetId = roleMatch[4];
-      } else if (roleMatch[5] && roleMatch[6]) {
-        targetId = roleMatch[5];
-        role = roleMatch[6];
-      }
-      (ctx as any).match = `${targetId} ${role}`;
+    // Instant Role Change Trigger via natural text:
+    // e.g. "ubah peran 100000003 jadi anggota", "ubah role 100000003 member", "jadikan member 100000003", "promosikan 100000003 admin"
+    const isRoleTrigger = /^(?:\/?(?:ubahperan|changerole|setrole|gantiperan)|(?:ubah|ganti|set)\s+(?:peran|role|status)|(?:jadikan|promosikan|turunkan|angkat))\b/i.test(text.trim());
+    if (isRoleTrigger && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
+      const remainder = text.replace(/^(?:\/?(?:ubahperan|changerole|setrole|gantiperan)|(?:ubah|ganti|set)\s+(?:peran|role|status)|(?:jadikan|promosikan|turunkan|angkat))\b/i, "").trim();
+      (ctx as any).match = remainder;
       await handleRoleChangeCommand(bCtx, ctx);
       return;
     }

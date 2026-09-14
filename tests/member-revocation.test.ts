@@ -280,5 +280,41 @@ describe("Member Revocation", () => {
         expect.any(Object)
       );
     });
+
+    it("parses natural language 'ubah peran 100000003 jadi anggota' successfully", async () => {
+      const { handleRoleChangeCommand } = await import(
+        "../src/core/telegram/handlers/member-revocation.handler.js"
+      );
+
+      const mockCtx = {
+        from: { id: 100000001 },
+        match: "100000003 jadi anggota",
+        reply: vi.fn(),
+        api: {
+          sendMessage: vi.fn().mockResolvedValue(true),
+        },
+      } as any;
+
+      const mockBCtx = {
+        unitConfig: { name: "SPPG Patila", id: "sppg_patila" },
+        userRepo: {
+          isSuperAdmin: vi.fn().mockResolvedValue(true),
+          changeUserRole: vi.fn().mockResolvedValue({
+            success: true,
+            message: "Berhasil",
+            targetName: "M R",
+            previousRole: "admin",
+            newRole: "member",
+            sppgAssignedId: "sppg_patila",
+          }),
+        },
+      } as any;
+
+      await handleRoleChangeCommand(mockBCtx, mockCtx);
+      expect(mockBCtx.userRepo.changeUserRole).toHaveBeenCalledWith(100000003, "member", 100000001);
+      expect(mockCtx.reply).toHaveBeenCalled();
+      const replyText = mockCtx.reply.mock.calls[0][0];
+      expect(replyText).toContain("BERHASIL DIUBAH");
+    });
   });
 });

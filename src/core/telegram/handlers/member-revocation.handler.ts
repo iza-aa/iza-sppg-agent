@@ -424,6 +424,13 @@ export async function handleRoleChangeCallback(bCtx: BotContext, ctx: Context): 
   }
 }
 
+function normalizeRole(str: string): "admin" | "member" | null {
+  const s = str.toLowerCase().trim();
+  if (s === "admin" || s === "administrator") return "admin";
+  if (["member", "anggota", "staf", "staff", "user"].includes(s)) return "member";
+  return null;
+}
+
 /**
  * Handles /ubahperan command
  * Usage: /ubahperan <telegram_id> <admin|member>
@@ -442,16 +449,55 @@ export async function handleRoleChangeCommand(bCtx: BotContext, ctx: Context): P
 
   const rawMatch = ctx.match;
   const rawText = typeof rawMatch === "string" ? rawMatch.trim() : (Array.isArray(rawMatch) ? rawMatch.slice(1).join(" ").trim() : "");
-  const parts = rawText.split(/\s+/).filter(Boolean);
+  
+  // Filter out filler words: jadi, menjadi, ke, sebagai, peran, role, status
+  const tokens = rawText
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((w) => !["jadi", "menjadi", "ke", "sebagai", "peran", "role", "status"].includes(w.toLowerCase()))
+    .filter(Boolean);
 
-  if (parts.length < 2) {
+  let targetId: number | null = null;
+  let targetRole: "admin" | "member" | null = null;
+
+  for (const token of tokens) {
+    const num = Number(token);
+    if (!isNaN(num) && num > 1000) {
+      targetId = num;
+    } else {
+      const parsedRole = normalizeRole(token);
+      if (parsedRole) {
+        targetRole = parsedRole;
+      }
+    }
+  }
+
+  // If targetId is not a numeric ID yet, check if token matches user display name or username
+  if (!targetId && tokens.length > 0) {
+    const allUsers = await bCtx.userRepo.getAllUsers();
+    for (const u of allUsers) {
+      const fullName = (u.first_name || "").toLowerCase();
+      const uName = (u.username || "").toLowerCase();
+      for (const token of tokens) {
+        const lowerToken = token.toLowerCase();
+        if (lowerToken.length >= 2 && !normalizeRole(lowerToken) && (fullName.includes(lowerToken) || uName.includes(lowerToken))) {
+          targetId = u.id;
+          break;
+        }
+      }
+      if (targetId) break;
+    }
+  }
+
+  if (!targetId || !targetRole) {
     await ctx.reply(
       `🔄 <b>PANDUAN PERINTAH UBAH PERAN PENGGUNA</b>\n\n` +
         `Gunakan perintah ini untuk mengubah peran pengguna antara Admin dan Member.\n\n` +
         `<b>Format:</b>\n` +
-        `<code>/ubahperan &lt;Telegram_ID&gt; &lt;admin|member&gt;</code>\n\n` +
+        `<code>/ubahperan &lt;Telegram_ID&gt; &lt;admin|member|anggota&gt;</code>\n\n` +
         `<b>Contoh:</b>\n` +
         `• <code>/ubahperan 100000003 member</code> ➔ Jadikan M R sebagai Member\n` +
+        `• <code>/ubahperan 100000003 jadi anggota</code> ➔ Jadikan M R sebagai Member\n` +
         `• <code>/ubahperan 100000003 admin</code> ➔ Kembalikan M R sebagai Admin\n\n` +
         `💡 <i>Tip: Anda juga bisa melihat ID dan mengubah peran via tombol interaktif di:</i>\n` +
         `• <code>/users</code> (Direktori Multi-Unit)\n` +
@@ -461,28 +507,13 @@ export async function handleRoleChangeCommand(bCtx: BotContext, ctx: Context): P
     return;
   }
 
-  const targetId = Number(parts[0]);
-  const roleInput = parts[1].toLowerCase();
-
-  if (isNaN(targetId)) {
-    await ctx.reply("⚠️ Telegram ID harus berupa angka. Contoh: <code>/ubahperan 100000003 member</code>", {
-      parse_mode: "HTML",
-    });
-    return;
-  }
-
-  if (roleInput !== "admin" && roleInput !== "member") {
-    await ctx.reply("⚠️ Peran hanya boleh <code>admin</code> atau <code>member</code>.", { parse_mode: "HTML" });
-    return;
-  }
-
-  const res = await bCtx.userRepo.changeUserRole(targetId, roleInput, userId);
+  const res = await bCtx.userRepo.changeUserRole(targetId, targetRole, userId);
   if (!res.success) {
     await ctx.reply(`❌ <b>Gagal Mengubah Peran:</b>\n${escapeHtml(res.message)}`, { parse_mode: "HTML" });
     return;
   }
 
-  const roleLabel = roleInput === "admin" ? "Admin Operasional" : "Staf Lapangan (Member)";
+  const roleLabel = targetRole === "admin" ? "Admin Operasional" : "Staf Lapangan (Member)";
   await ctx.reply(
     `✅ <b>PERAN PENGGUNA BERHASIL DIUBAH!</b>\n\n` +
       `• <b>Pengguna:</b> ${escapeHtml(res.targetName || String(targetId))}\n` +
@@ -495,7 +526,7 @@ export async function handleRoleChangeCommand(bCtx: BotContext, ctx: Context): P
 
   // Send notification to target user
   try {
-    if (roleInput === "member") {
+    if (targetRole === "member") {
       await ctx.api.sendMessage(
         targetId,
         `ℹ️ <b>Pembaruan Hak Akses Akun MBG</b>\n\n` +
