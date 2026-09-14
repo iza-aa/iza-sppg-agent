@@ -26,20 +26,33 @@ Dokumen ini adalah **satu-satunya rujukan resmi deployment** untuk sistem **MBG 
 
 ---
 
+> [!WARNING]
+> **ATURAN MUTLAK BUILD: JANGAN RUN `npm run build` DI VPS!**
+> RAM VPS hanya 956 MB dan sudah menjalankan service aktif. Menjalankan `npm run build` (`tsc`) di VPS akan menyebabkan **Out-Of-Memory (OOM Heap Error)** dan proses terhenti.
+> **Selalu jalankan `npm run build` di Mac lokal**, lalu sync folder `dist/` ke VPS!
+
+---
+
 ## ⚡ Prosedur Deploy Cepat (One-Liner dari Mac)
 
-Untuk mendeploy kode terbaru dari lokal Mac ke VPS produksi:
+Untuk mendeploy kode terbaru dari Mac ke VPS produksi:
 
 ```bash
-# 1. Pastikan build & test lokal berhasil
-npm test
+# Cara 1: Jalankan script otomatis satu perintah
+npm run deploy
+
+# Atau Cara 2: Manual step-by-step
+# 1. Build TypeScript secara lokal di Mac
 npm run build
 
-# 2. Push commit langsung ke git repo VPS
+# 2. Push commit source code ke repo VPS
 GIT_SSH_COMMAND="ssh -i ~/Downloads/iza-key.pem" git push vps main
 
-# 3. Build & Restart PM2 di VPS
-ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_1 "cd /home/heizaaa/mbg-assistant && npm run build && pm2 restart mbg-assistant"
+# 3. Sinkronkan folder /dist hasil build lokal ke VPS
+rsync -avz -e "ssh -i ~/Downloads/iza-key.pem" dist/ heizaaa@VPS_IP>:/home/<user/mbg-assistant/dist/
+
+# 4. Restart proses PM2 di VPS
+ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_1 "pm2 restart mbg-assistant"
 ```
 
 ---
