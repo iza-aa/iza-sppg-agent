@@ -6,6 +6,7 @@ import { SupplierReceipt, SupplierReceiptSchema } from "../ai/schemas/supplier-r
 import {
   cleanNumeric,
   cleanDateString,
+  cleanOrderNo,
   detectUserCaptionIntent,
   UNIVERSAL_DOCUMENT_PARSER_PROMPT,
 } from "./image.parser.js";
@@ -119,7 +120,7 @@ export async function parsePdfDocument(
       parsed.payload = {
         type: "income",
         sppg_unit: defaultUnit,
-        order_no: p.receipt_no || p.sppg_ref_no || "PO-AUTO",
+        order_no: cleanOrderNo(p.receipt_no || p.sppg_ref_no) || "PO-AUTO",
         order_date: p.date || cleanDateString(""),
         items: (p.items || []).map((it: any, idx: number) => ({
           no: idx + 1,
@@ -138,6 +139,7 @@ export async function parsePdfDocument(
     // CASE 1: SPPG ORDER (INCOME)
     if (parsed.document_type === "SPPG_ORDER" && parsed.payload) {
       const p = parsed.payload;
+      p.order_no = cleanOrderNo(p.order_no);
       p.order_date = cleanDateString(p.order_date);
       p.arrival_date = p.order_date;
       p.total_amount = cleanNumeric(p.total_amount);

@@ -259,7 +259,7 @@ export class CascadeDeleteService {
           range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A:L`,
         });
         const rows = mRes.data.values || [];
-        for (let i = 1; i < rows.length; i++) {
+        for (let i = 2; i < rows.length; i++) {
           const r = rows[i];
           const rowSppg = String(r[0] || "").trim();
           const rowExpenseId = String(r[2] || "").trim();
@@ -548,7 +548,7 @@ export class CascadeDeleteService {
           }).catch(() => ({ data: { values: null } }));
           const rows = mRes.data?.values || [];
           const indicesToDelete: number[] = [];
-          for (let i = 0; i < rows.length; i++) {
+          for (let i = 2; i < rows.length; i++) {
             const c0 = String(rows[i]?.[0] || "").trim();
             if ((orderNo && c0 === orderNo) || (orderId && c0 === orderId)) {
               indicesToDelete.push(i);
@@ -675,7 +675,7 @@ export class CascadeDeleteService {
           }).catch(() => ({ data: { values: null } }));
           const rows = mRes.data?.values || [];
 
-          for (let i = 1; i < rows.length; i++) {
+          for (let i = 2; i < rows.length; i++) {
             const r = rows[i];
             const rowSppg = String(r[0] || "").trim();
             const rowExpenseId = String(r[2] || "").trim();
@@ -713,7 +713,7 @@ export class CascadeDeleteService {
               },
               {
                 range: `'${rekapSheetName}'!O${rowNum}`,
-                values: [[`=IF(L${rowNum}=""; "🟡 MENUNGGU INVOICE"; IF(M${rowNum}>0; "🟢 HEMAT"; IF(M${rowNum}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`]],
+                values: [[`=IF(L${rowNum}=""; "🟡 MENUNGGU INVOICE"; IF(N${rowNum}>0; "🟢 HEMAT"; IF(N${rowNum}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`]],
               },
             ];
             const cleanSupplier = String(item.originalSupplier || "").replace(/\s*\([^)]*\)/g, "").trim();
@@ -962,7 +962,7 @@ export class CascadeDeleteService {
               const cleanItemName = itemName.toLowerCase().trim();
               const rekapRes = await client.spreadsheets.values.get({
                 spreadsheetId,
-                range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A2:O`,
+                range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:O`,
               }).catch(() => ({ data: { values: null } }));
               const rekapRows = rekapRes.data?.values || [];
 
@@ -975,7 +975,7 @@ export class CascadeDeleteService {
                   (rItem === cleanItemName || cleanItemName.includes(rItem) || rItem.includes(cleanItemName));
 
                 if (matches) {
-                  const rekapRowNum = i + 2;
+                  const rekapRowNum = i + 3;
                   const targetQty = parseCurrencyNumber(r[6] || r[4]);
                   const batchUpdates: { range: string; values: any[][] }[] = [];
 
@@ -994,13 +994,13 @@ export class CascadeDeleteService {
                   if (targetQty > 0 && qty < targetQty) {
                     const statusText = `🟠 BELUM LENGKAP (${qty}/${targetQty} ${unit})`;
                     batchUpdates.push({
-                      range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!N${rekapRowNum}`,
+                      range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${rekapRowNum}`,
                       values: [[statusText]],
                     });
                   } else {
-                    const formulaStatus = `=IF(L${rekapRowNum}=""; "🟡 MENUNGGU INVOICE"; IF(M${rekapRowNum}>0; "🟢 HEMAT"; IF(M${rekapRowNum}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`;
+                    const formulaStatus = `=IF(L${rekapRowNum}=""; "🟡 MENUNGGU INVOICE"; IF(N${rekapRowNum}>0; "🟢 HEMAT"; IF(N${rekapRowNum}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`;
                     batchUpdates.push({
-                      range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!N${rekapRowNum}`,
+                      range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${rekapRowNum}`,
                       values: [[formulaStatus]],
                     });
                   }

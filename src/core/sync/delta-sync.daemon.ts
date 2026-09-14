@@ -83,12 +83,12 @@ const TAB_COLUMN_MAP: Record<string, string[]> = {
     "Uraian Bahan (F)",
     "Kuantitas (G)",
     "Satuan (H)",
-    "Harga Pagu (I)",
-    "Total Pagu (J)",
+    "Harga Pendapatan (I)",
+    "Total Pendapatan (J)",
     "Harga Invoice (K)",
     "Total Realisasi (L)",
-    "Margin Bersih (M)",
-    "% Margin (N)",
+    "Presentasi (M)",
+    "Margin Bersih (Rp) (N)",
     "Status (O)",
   ],
 };
@@ -206,9 +206,12 @@ export class DeltaSyncDaemon {
 
     for (const sheetName of tabsToScan) {
       try {
+        const range = sheetName === SHEET_NAMES.PERBANDINGAN_MARGIN
+          ? `'${sheetName}'!A3:O1000`
+          : `'${sheetName}'!A2:O1000`;
         const res = await client.spreadsheets.values.get({
           spreadsheetId,
-          range: `'${sheetName}'!A2:O1000`,
+          range,
         });
         const currentRows: string[][] = (res.data?.values || []).map((row: any[]) =>
           row.map((c) => (c !== null && c !== undefined ? String(c).trim() : ""))
@@ -251,6 +254,7 @@ export class DeltaSyncDaemon {
     const supabase = getSupabaseClient();
     const pendingMasterLogs: any[] = [];
     const pendingDbLogs: any[] = [];
+    const rowOffset = sheetName === SHEET_NAMES.PERBANDINGAN_MARGIN ? 3 : 2;
 
     const getRowKey = (row: string[]): string => {
       if (!row || row.length === 0) return "";
@@ -299,9 +303,9 @@ export class DeltaSyncDaemon {
     for (const [key, { row: delRow, index: pIdx }] of prevMap.entries()) {
       if (!currMap.has(key)) {
         const rowSummary = delRow.filter(Boolean).slice(0, 5).join(" | ");
-        const refId = delRow[0] || delRow[1] || `Baris ${pIdx + 2}`;
+        const refId = delRow[0] || delRow[1] || `Baris ${pIdx + rowOffset}`;
         logger.info(
-          { unit: unit.name, sheetName, row: pIdx + 2, rowSummary },
+          { unit: unit.name, sheetName, row: pIdx + rowOffset, rowSummary },
           "⚡ [Delta Sync Daemon] Row deletion detected!"
         );
 
@@ -335,9 +339,9 @@ export class DeltaSyncDaemon {
     for (const [key, { row: insRow, index: cIdx }] of currMap.entries()) {
       if (!prevMap.has(key)) {
         const rowSummary = insRow.filter(Boolean).slice(0, 5).join(" | ");
-        const refId = insRow[0] || insRow[1] || `Baris ${cIdx + 2}`;
+        const refId = insRow[0] || insRow[1] || `Baris ${cIdx + rowOffset}`;
         logger.info(
-          { unit: unit.name, sheetName, row: cIdx + 2, rowSummary },
+          { unit: unit.name, sheetName, row: cIdx + rowOffset, rowSummary },
           "⚡ [Delta Sync Daemon] New row insertion detected!"
         );
 
@@ -383,7 +387,7 @@ export class DeltaSyncDaemon {
       const prevEntry = prevMap.get(key);
       if (!prevEntry) continue; // New row handled above
       const prevRow = prevEntry.row;
-      const refId = currRow[0] || currRow[1] || prevRow[0] || prevRow[1] || `Baris ${rIdx + 2}`;
+      const refId = currRow[0] || currRow[1] || prevRow[0] || prevRow[1] || `Baris ${rIdx + rowOffset}`;
 
       const maxCols = Math.max(prevRow.length, currRow.length);
       for (let cIdx = 0; cIdx < maxCols; cIdx++) {
@@ -400,7 +404,7 @@ export class DeltaSyncDaemon {
             {
               unit: unit.name,
               sheetName,
-              row: rIdx + 2,
+              row: rIdx + rowOffset,
               col: colName,
               oldVal,
               newVal,
@@ -569,9 +573,12 @@ export class DeltaSyncDaemon {
 
     for (const sheetName of tabsToScan) {
       try {
+        const range = sheetName === SHEET_NAMES.PERBANDINGAN_MARGIN
+          ? `'${sheetName}'!A3:O1000`
+          : `'${sheetName}'!A2:O1000`;
         const res = await client.spreadsheets.values.get({
           spreadsheetId,
-          range: `'${sheetName}'!A2:O1000`,
+          range,
         });
         const rows: string[][] = (res.data?.values || []).map((row: any[]) =>
           row.map((c) => (c !== null && c !== undefined ? String(c).trim() : ""))

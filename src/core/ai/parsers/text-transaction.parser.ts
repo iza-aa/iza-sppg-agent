@@ -2,6 +2,7 @@ import { agyConnector } from "../agy-connector.js";
 import { SupplierReceipt, SupplierReceiptSchema } from "../schemas/supplier-receipt.schema.js";
 import { SppgOrder, SppgOrderSchema } from "../schemas/sppg-order.schema.js";
 import { staticParseTransaction } from "../static-fallback.js";
+import { cleanOrderNo } from "../../document-parser/image.parser.js";
 import { logger } from "../../utils/logger.js";
 
 export type ParsedTextTransaction =
@@ -81,6 +82,9 @@ export async function parseTransactionFromText(
     if (parsed) {
       if (parsed.transaction_type === "SPPG_ORDER" && parsed.payload) {
         const orderData = parsed.payload;
+        if (orderData.order_no) {
+          orderData.order_no = cleanOrderNo(orderData.order_no);
+        }
         if (!orderData.order_date) orderData.order_date = todayStr;
         if (!orderData.arrival_date) orderData.arrival_date = todayStr;
         if (!orderData.sppg_unit) orderData.sppg_unit = defaultSppgUnit;
