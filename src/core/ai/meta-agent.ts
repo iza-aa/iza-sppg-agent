@@ -339,29 +339,32 @@ export class MetaAgent {
     );
     if (editMatch) {
       const transactionId = editMatch[1];
-      const rest = (editMatch[2] || "").trim();
-      const hasItemKeywords = /\b(kuantitas|qty|satuan|kg|kilogram|rak|biji|butir|ekor|jerigen|liter|ikat|ember|karung|bungkus|paket|gram|ons)\b/i.test(rest);
-      const isExplicitTotal = /\b(total|nominal|belanja)\b/i.test(lower);
+      const reservedKeywords = ["peran", "role", "status", "anggota", "member", "staf", "staff", "pagu", "po", "surat"];
+      if (!reservedKeywords.includes(transactionId.toLowerCase())) {
+        const rest = (editMatch[2] || "").trim();
+        const hasItemKeywords = /\b(kuantitas|qty|satuan|kg|kilogram|rak|biji|butir|ekor|jerigen|liter|ikat|ember|karung|bungkus|paket|gram|ons)\b/i.test(rest);
+        const isExplicitTotal = /\b(total|nominal|belanja)\b/i.test(lower);
 
-      // If it doesn't specify item modifications or explicitly specifies total/nominal, handle as EDIT_TRANSACTION
-      if (!hasItemKeywords || isExplicitTotal) {
-        const nominalMatch = rest.match(/(\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)?|\d{4,})/i);
-        let newAmount: number | undefined;
-        if (nominalMatch) {
-          const raw = nominalMatch[1].toLowerCase().trim();
-          if (raw.includes("jt") || raw.includes("juta")) {
-            const cleanFloat = parseFloat(raw.replace(/,/g, ".").replace(/[^\d.]/g, ""));
-            newAmount = Math.round(cleanFloat * 1000000);
-          } else if (raw.includes("rb") || raw.includes("ribu") || raw.includes("k")) {
-            const cleanFloat = parseFloat(raw.replace(/,/g, ".").replace(/[^\d.]/g, ""));
-            newAmount = Math.round(cleanFloat * 1000);
-          } else {
-            newAmount = parseInt(raw.replace(/[^\d]/g, ""), 10);
+        // If it doesn't specify item modifications or explicitly specifies total/nominal, handle as EDIT_TRANSACTION
+        if (!hasItemKeywords || isExplicitTotal) {
+          const nominalMatch = rest.match(/(\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)?|\d{4,})/i);
+          let newAmount: number | undefined;
+          if (nominalMatch) {
+            const raw = nominalMatch[1].toLowerCase().trim();
+            if (raw.includes("jt") || raw.includes("juta")) {
+              const cleanFloat = parseFloat(raw.replace(/,/g, ".").replace(/[^\d.]/g, ""));
+              newAmount = Math.round(cleanFloat * 1000000);
+            } else if (raw.includes("rb") || raw.includes("ribu") || raw.includes("k")) {
+              const cleanFloat = parseFloat(raw.replace(/,/g, ".").replace(/[^\d.]/g, ""));
+              newAmount = Math.round(cleanFloat * 1000);
+            } else {
+              newAmount = parseInt(raw.replace(/[^\d]/g, ""), 10);
+            }
           }
-        }
 
-        if (newAmount !== undefined || isExplicitTotal || !rest) {
-          return { type: "EDIT_TRANSACTION", transactionId, newAmount };
+          if (newAmount !== undefined || isExplicitTotal || !rest) {
+            return { type: "EDIT_TRANSACTION", transactionId, newAmount };
+          }
         }
       }
     }
