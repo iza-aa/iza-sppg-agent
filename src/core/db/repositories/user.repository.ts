@@ -156,13 +156,47 @@ export class UserRepository {
     }
   }
 
-  async revokeMemberAccess(
+  async getAllUsers(): Promise<SppgUser[]> {
+    try {
+      const { data, error } = await this.supabase
+        .from("sppg_users")
+        .select("*")
+        .eq("status", "active")
+        .order("created_at", { ascending: true });
+
+      if (error || !data) return [];
+      return data as SppgUser[];
+    } catch (err) {
+      logger.error({ err }, "Error fetching all users from Supabase");
+      return [];
+    }
+  }
+
+  async getUsersForUnit(sppgAssignedId: string): Promise<SppgUser[]> {
+    try {
+      const { data, error } = await this.supabase
+        .from("sppg_users")
+        .select("*")
+        .eq("status", "active")
+        .or(`sppg_assigned_id.eq.${sppgAssignedId},role.eq.super_admin`)
+        .order("created_at", { ascending: true });
+
+      if (error || !data) return [];
+      return data as SppgUser[];
+    } catch (err) {
+      logger.error({ err, sppgAssignedId }, "Error fetching users for unit from Supabase");
+      return [];
+    }
+  }
+
+  async revokeUserAccess(
     targetUserId: number,
     callerUserId: number
-  ): Promise<{ success: boolean; message: string; targetName?: string }> {
+  ): Promise<{ success: boolean; message: string; targetName?: string; targetRole?: string }> {
+    const callerIsSuperAdmin = await this.isSuperAdmin(callerUserId);
     const callerIsAdmin = await this.isAdminOrSuperAdmin(callerUserId);
     if (!callerIsAdmin) {
-      return { success: false, message: "Akses ditolak: Hanya Admin yang dapat mencabut akses pengguna." };
+      return { success: false, message: "Akses ditolak: Hanya Admin/Super Admin yang dapat mencabut akses pengguna." };
     }
 
     // Safety check: Cannot revoke primary super admin or any super admin
@@ -175,8 +209,9 @@ export class UserRepository {
       return { success: false, message: "Pengguna tidak ditemukan." };
     }
 
-    if (targetUser.role !== "member") {
-      return { success: false, message: "Hanya akun dengan peran 'member' yang dapat dicabut melalui alur ini." };
+    // Regular admin can ONLY revoke member; only Super Admin can revoke other Admins
+    if (!callerIsSuperAdmin && targetUser.role !== "member") {
+      return { success: false, message: "Akses ditolak: Hanya Super Admin yang dapat mencabut akun Admin lain." };
     }
 
     // Immediately remove from memory sets
@@ -189,15 +224,24 @@ export class UserRepository {
         .update({ status: "blocked", updated_at: new Date().toISOString() })
         .eq("id", targetUserId);
 
+      const roleLabel = targetUser.role === "admin" ? "Admin" : "Member";
       return {
         success: true,
-        message: `Akses untuk ${targetUser.first_name || targetUser.username || targetUserId} berhasil dicabut.`,
+        message: `Akses untuk ${targetUser.first_name || targetUser.username || targetUserId} (${roleLabel}) berhasil dicabut.`,
         targetName: targetUser.first_name || targetUser.username || String(targetUserId),
+        targetRole: targetUser.role,
       };
     } catch (err) {
-      logger.error({ err, targetUserId }, "Error revoking member access in Supabase");
+      logger.error({ err, targetUserId }, "Error revoking user access in Supabase");
       return { success: false, message: "Gagal memperbarui status pengguna di database." };
     }
+  }
+
+  async revokeMemberAccess(
+    targetUserId: number,
+    callerUserId: number
+  ): Promise<{ success: boolean; message: string; targetName?: string }> {
+    return this.revokeUserAccess(targetUserId, callerUserId);
   }
 
   async getUser(telegramUserId: number): Promise<SppgUser | null> {
