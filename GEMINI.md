@@ -35,11 +35,23 @@ ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 restart mbg-assistan
 ---
 
 ## 👥 Role-Based Access Control (RBAC) Architecture
-- **Admin (Ayah / Owner):** Full access to all features (input, delete, edit, Excel/PDF export, `/hapusanggota`, `/invite_member`).
-- **Member (Field Staff):** Restricted access:
-  - Can input drafts (SPPG Order, Belanja).
-  - Data saves directly to Google Sheets.
-  - Automatically notifies Ayah via Telegram with interactive `[✏️ Edit]` and `[🗑️ Hapus]` buttons.
-  - Can view their own daily submissions via `[🕒 Input Saya Hari Ini]`.
-  - Can request corrections from Ayah via interactive ticket button.
-  - Restricted from: viewing full financial recaps, downloading PDFs, deleting rows directly, or inviting members.
+- **Super Admin (Heizaaa / ID: 7546537134):**
+  - Full system owner with global multi-unit access.
+  - Can view all users across all units (`/users`, `/daftarpengguna`).
+  - Can change user roles between Admin and Member via interactive 1-tap buttons (`[ 🔄 Jadi Member ]` / `[ ⬆️ Jadi Admin ]`) or command (`/ubahperan <telegram_id> <admin|member>`).
+  - Can revoke access for any Admin or Member (`/hapusanggota`, `/kelolaanggota`).
+  - Super Admin accounts are strictly protected from role alteration or deletion.
+- **Admin (Operational Head / Unit Operator):**
+  - Full operational access for assigned SPPG unit (input, edit, delete, Excel/PDF export, `/rekap`, `/pagu`, `/sheets`).
+  - Can invite Members/Admins to their unit (`/invite`).
+  - Can revoke Member (staf belanja) access in their unit.
+  - Cannot alter Admin roles or revoke other Admins.
+- **Member (Field Staff / Staf Belanja Dapur):**
+  - Restricted access specialized for kitchen expense reporting:
+    - Input drafts via natural text, photo receipt (OCR), or voice note.
+    - Data saves directly to Google Sheets with real-time Telegram notification to Admin.
+    - View daily submissions via `[🕒 Input Saya Hari Ini]`.
+    - Request corrections from Admin via interactive ticket button `[ 💬 Ajukan Koreksi ]`.
+    - Consultation for nutritional guidelines and MBG portion standards.
+    - Restricted from: financial margin recaps, PDF SPJ export, spreadsheet direct access, deleting rows, or managing users.
+

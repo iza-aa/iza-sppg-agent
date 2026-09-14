@@ -8,7 +8,11 @@ import {
   buildPanduanKeyboard,
 } from "../keyboards.js";
 import { handleMyInputs } from "./member-history.handler.js";
-import { handleRevokeMemberCommand, handleListUsersCommand } from "./member-revocation.handler.js";
+import {
+  handleRevokeMemberCommand,
+  handleListUsersCommand,
+  handleRoleChangeCommand,
+} from "./member-revocation.handler.js";
 
 export async function sendMyId(bCtx: BotContext, ctx: Context) {
   if (!ctx.from) return;
@@ -154,6 +158,8 @@ export async function sendPanduan(bCtx: BotContext, ctx: Context) {
     `• <code>pdf</code> | <code>cetak spj</code> — Download dokumen SPJ resmi (PDF)`,
     `• <code>sheets</code> — Link langsung ke Google Sheets Dapur`,
     `• <code>/invite [Nama] [admin/member]</code> — Buat link undangan staf`,
+    `• <code>/users</code> — Direktori seluruh Super Admin, Admin, dan Member`,
+    `• <code>/ubahperan [ID] [admin/member]</code> — Ubah peran Admin ⇋ Member`,
     ``,
     `------------------------------------------`,
     `📗 Panduan lengkap 6-Tab tersedia di Tab <b>00_PANDUAN_OPERASIONAL</b> spreadsheet.`,
@@ -370,6 +376,13 @@ export function registerCommonHandlers(bCtx: BotContext) {
   for (const cmd of ["users", "user", "daftarpengguna", "pengguna", "admins", "admin", "daftarsemua"]) {
     bCtx.bot.command(cmd, async (ctx) => {
       await handleListUsersCommand(bCtx, ctx);
+    });
+  }
+
+  // /ubahperan | /changerole | /setrole | /gantiperan
+  for (const cmd of ["ubahperan", "changerole", "setrole", "gantiperan", "role"]) {
+    bCtx.bot.command(cmd, async (ctx) => {
+      await handleRoleChangeCommand(bCtx, ctx);
     });
   }
 

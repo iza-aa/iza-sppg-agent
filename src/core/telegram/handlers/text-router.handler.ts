@@ -45,7 +45,7 @@ import {
 import { sendSheets, sendRekap, sendPdf } from "./report.handler.js";
 import { sendRecentTransactions, sendTransactionDetail, sendTransactionHistoryPicker } from "./transaction.handler.js";
 import { sendMyId, handleInviteCommand, sendPanduan } from "./common.handler.js";
-import { handleRevokeMemberCommand, handleListUsersCommand } from "./member-revocation.handler.js";
+import { handleRevokeMemberCommand, handleListUsersCommand, handleRoleChangeCommand } from "./member-revocation.handler.js";
 import { cleanOrderNo } from "../../document-parser/image.parser.js";
 
 async function sendMissingFieldsPrompt(
@@ -190,6 +190,26 @@ export function registerTextRouterHandler(bCtx: BotContext) {
     const usersMatch = text.match(/^(?:\/?(?:users?|daftarpengguna|pengguna|admins?|daftarsemua)|(?:daftar|semua|lihat|cek|list)\s+(?:users?|pengguna|admins?)|users?|pengguna)$/i);
     if (usersMatch && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
       await handleListUsersCommand(bCtx, ctx);
+      return;
+    }
+
+    // Instant Role Change Trigger via natural text: "ubah peran <id> <role>", "jadikan member <id>", "jadikan admin <id>"
+    const roleMatch = text.match(/^(?:(?:\/?(?:ubahperan|changerole|setrole|gantiperan)|(?:ubah|ganti)\s+peran)\s+(\d+)\s+(admin|member)|(?:jadikan|promosikan|turunkan)\s+(?:ke\s+)?(admin|member)\s+(\d+)|(?:jadikan|promosikan|turunkan)\s+(\d+)\s+(?:ke\s+)?(admin|member))$/i);
+    if (roleMatch && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
+      let targetId = "";
+      let role = "";
+      if (roleMatch[1] && roleMatch[2]) {
+        targetId = roleMatch[1];
+        role = roleMatch[2];
+      } else if (roleMatch[3] && roleMatch[4]) {
+        role = roleMatch[3];
+        targetId = roleMatch[4];
+      } else if (roleMatch[5] && roleMatch[6]) {
+        targetId = roleMatch[5];
+        role = roleMatch[6];
+      }
+      (ctx as any).match = `${targetId} ${role}`;
+      await handleRoleChangeCommand(bCtx, ctx);
       return;
     }
 
