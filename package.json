@@ -8,6 +8,7 @@
     "dev": "tsx src/supervisor.ts",
     "worker": "tsx src/worker.ts",
     "build": "tsc",
+    "deploy": "bash scripts/deploy.sh",
     "start": "node dist/supervisor.js",
     "test": "vitest run",
     "test:watch": "vitest",
