@@ -375,7 +375,10 @@ export function buildStartQuickActionKeyboard(role: "super_admin" | "admin" | "m
   const kb = new InlineKeyboard();
 
   if (role === "member") {
-    kb.text("✍️ Format Belanja", "qa:format_belanja")
+    kb.text("📝 Format Belanja", "qa:format_belanja")
+      .text("📋 Panduan Foto PO", "qa:format_pagu")
+      .row()
+      .text("🕒 Input Saya Hari Ini", "qa:my_inputs")
       .text("🆔 Cek Akun", "qa:myid")
       .row()
       .text("💡 Tanya Menu & Gizi MBG", "qa:tips_gizi");
@@ -383,12 +386,13 @@ export function buildStartQuickActionKeyboard(role: "super_admin" | "admin" | "m
     kb.text("📊 Rekap Margin", "qa:rekap")
       .text("📄 Cetak SPJ", "qa:pdf")
       .row()
-      .text("📋 Kelola Pagu / Rincian", "qa:pagu")
+      .text("📋 Kelola Pagu", "qa:pagu")
       .text("🔍 Riwayat Transaksi", "qa:transaksi")
       .row()
       .text("🌐 Buka Sheets", "qa:sheets")
       .text("🎟️ Undang Staf", "qa:invite_prompt")
       .row()
+      .text("👥 Kelola / Hapus Staf", "qa:manage_members")
       .text("🆔 Cek Akun", "qa:myid");
   }
 
@@ -425,8 +429,8 @@ export function buildPaguOrderListKeyboard(orders: PaguOrderSummary[]): InlineKe
     }
     const idShort = o.transactionId ? o.transactionId.replace(/^SPPG\d+-/i, "") : "";
     const tag = idShort ? `[${idShort}] ` : "";
-    const cleanPo = o.orderNo.replace(/^PO[-\s]*/i, "");
-    kb.text(`📅 ${tag}PO-${cleanPo} (${dateLabel} - ${formattedAmt})`, `v:pagu_ord:${o.orderNo}`).row();
+    const cleanPo = o.orderNo.replace(/^PO[-\s_/-]*/i, "");
+    kb.text(`📅 ${tag}${cleanPo} (${dateLabel} - ${formattedAmt})`, `v:pagu_ord:${o.orderNo}`).row();
   }
   kb.text("🔙 Kembali ke Menu Utama", "qa:start");
   return kb;
