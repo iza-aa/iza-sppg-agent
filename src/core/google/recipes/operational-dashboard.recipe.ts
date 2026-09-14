@@ -45,7 +45,7 @@ export function createOperationalDashboardResetRequests(
         title: SHEET_NAMES.DASHBOARD,
         tabColorStyle: { rgbColor: hexToRgbColor(BGN_PALETTE.DEEP_NAVY) },
         gridProperties: {
-          rowCount: 56,
+          rowCount: 58,
           columnCount: 14,
           frozenRowCount: 0,
           hideGridlines: true,
@@ -159,13 +159,13 @@ export function createOperationalDashboardStructureBatchRequests(
 export function getOperationalDashboardValues(unitName: string = 'SPPG Dapur') {
   const valuesDashboard: string[][] = [
     // R1: empty spacer (16px)
-    [],
+    ['', '', '', '', '', '', '', '', '', '', ''],
     // R2: Banner Title & Filter Labels (B2:G3 merged for title, H2:I2 Bulan, J2:K2 Tahun)
     ['', 'MONITORING REALISASI ANGGARAN & BELANJA SPPG', '', '', '', '', '', 'BULAN', '', 'TAHUN', ''],
     // R3: Subtitle & Filter Dropdowns
     ['', `Ringkasan Pendapatan, Pengeluaran & Efisiensi Dapur - ${unitName}`, '', '', '', '', '', 'SEMUA BULAN', '', 'SEMUA TAHUN', ''],
     // R4: empty spacer (16px)
-    [],
+    ['', '', '', '', '', '', '', '', '', '', ''],
     // R5: KPI Headers (B5:C5, D5:E5, Gap F, G5:H5, I5:K5)
     ['', 'PENDAPATAN', '', 'PENGELUARAN', '', '', 'MARGIN OPERASIONAL', '', 'TOTAL TRANSAKSI', '', ''],
     // R6: KPI Values
@@ -197,116 +197,118 @@ export function getOperationalDashboardValues(unitName: string = 'SPPG Dapur') {
       ''
     ],
     // R8: empty padding (21px)
-    [],
-    // R9: Section Headers (B9:E9 Supplier, Gap F, G9:K9 Category)
-    ['', '6 REKANAN SUPPLIER TERBESAR', '', '', '', '', 'DISTRIBUSI BELANJA BAHAN POKOK', '', '', '', ''],
-    // R10
+    ['', '', '', '', '', '', '', '', '', '', ''],
+    // R9: Master Table Title Banner (B9:K9 merged)
+    ['', 'EVALUASI ANGGARAN & REALISASI BELANJA GIZI BGN', '', '', '', '', '', '', '', '', ''],
+    // R10: Subheaders (B10:C10, D10:E10, F10:G10, H10:I10, J10, K10)
+    ['', 'Kelompok Bahan Pangan', '', 'Pagu Anggaran BGN', '', 'Realisasi Belanja', '', 'Penghematan (Rp)', '', '% Efisiensi', 'Status'],
+    // R11: Protein Hewani
     [
-      '',
-      `=IFERROR(INDEX(QUERY('${SHEET_NAMES.PENGELUARAN}'!$A$2:$G; "SELECT Col5, SUM(Col7) WHERE Col5 IS NOT NULL AND Col4 >= date '"&TEXT($M$1;"yyyy-mm-dd")&"' AND Col4 <= date '"&TEXT($M$2;"yyyy-mm-dd")&"' GROUP BY Col5 ORDER BY SUM(Col7) DESC LABEL Col5 '', SUM(Col7) ''"; 0); 1; 1); "-")`,
-      '',
-      '',
-      `=IF(B10="-"; 0; IFERROR(SUMIFS('${SHEET_NAMES.PENGELUARAN}'!$G$2:$G; '${SHEET_NAMES.PENGELUARAN}'!$E$2:$E; B10; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; ">="&$M$1; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; "<="&$M$2); 0))`,
       '',
       'Protein Hewani',
-      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$2:$L; '${SHEET_NAMES.MARGIN}'!$D$2:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$2:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$2:$F); "telur|ayam|daging|ikan|sapi|udang|bebek|susu|tongkol|lele|nugget"))); 0)`,
-      `=IFERROR(H10/$H$16; 0)`,
-      `=REPT("█"; ROUND(I10*28)) & REPT("░"; 28-ROUND(I10*28))`,
-      ''
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$J$3:$J; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; '${SHEET_NAMES.MARGIN}'!$L$3:$L<>""; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "telur|ayam|daging|ikan|sapi|udang|bebek|susu|tongkol|lele|nugget"))); 0)`,
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$3:$L; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "telur|ayam|daging|ikan|sapi|udang|bebek|susu|tongkol|lele|nugget"))); 0)`,
+      '',
+      `=D11-F11`,
+      '',
+      `=IF(D11>0; H11/D11; 0)`,
+      `=IF(D11=0; "-"; IF(H11>0; "🟢 HEMAT"; IF(H11=0; "🟢 PAS"; "🔴 OVER BUDGET")))`
     ],
-    // R11
+    // R12: Sayuran Segar
     [
-      '',
-      `=IFERROR(INDEX(QUERY('${SHEET_NAMES.PENGELUARAN}'!$A$2:$G; "SELECT Col5, SUM(Col7) WHERE Col5 IS NOT NULL AND Col4 >= date '"&TEXT($M$1;"yyyy-mm-dd")&"' AND Col4 <= date '"&TEXT($M$2;"yyyy-mm-dd")&"' GROUP BY Col5 ORDER BY SUM(Col7) DESC LABEL Col5 '', SUM(Col7) ''"; 0); 2; 1); "-")`,
-      '',
-      '',
-      `=IF(B11="-"; 0; IFERROR(SUMIFS('${SHEET_NAMES.PENGELUARAN}'!$G$2:$G; '${SHEET_NAMES.PENGELUARAN}'!$E$2:$E; B11; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; ">="&$M$1; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; "<="&$M$2); 0))`,
       '',
       'Sayuran Segar',
-      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$2:$L; '${SHEET_NAMES.MARGIN}'!$D$2:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$2:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$2:$F); "sayur|wortel|buncis|kol|kubis|sawi|kangkung|bayam|tomat|labu|kentang|kacang|tauge|terong|timun|brokoli"))); 0)`,
-      `=IFERROR(H11/$H$16; 0)`,
-      `=REPT("█"; ROUND(I11*28)) & REPT("░"; 28-ROUND(I11*28))`,
-      ''
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$J$3:$J; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; '${SHEET_NAMES.MARGIN}'!$L$3:$L<>""; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "sayur|wortel|buncis|kol|kubis|sawi\\b|kangkung|bayam|labu|kentang|kacang panjang|kacang polong|tauge|terong|timun|brokoli|seledri|selada|kemangi|daun bawang|jagung|^tomat"))); 0)`,
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$3:$L; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "sayur|wortel|buncis|kol|kubis|sawi\\b|kangkung|bayam|labu|kentang|kacang panjang|kacang polong|tauge|terong|timun|brokoli|seledri|selada|kemangi|daun bawang|jagung|^tomat"))); 0)`,
+      '',
+      `=D12-F12`,
+      '',
+      `=IF(D12>0; H12/D12; 0)`,
+      `=IF(D12=0; "-"; IF(H12>0; "🟢 HEMAT"; IF(H12=0; "🟢 PAS"; "🔴 OVER BUDGET")))`
     ],
-    // R12
+    // R13: Bahan Pokok & Beras
     [
-      '',
-      `=IFERROR(INDEX(QUERY('${SHEET_NAMES.PENGELUARAN}'!$A$2:$G; "SELECT Col5, SUM(Col7) WHERE Col5 IS NOT NULL AND Col4 >= date '"&TEXT($M$1;"yyyy-mm-dd")&"' AND Col4 <= date '"&TEXT($M$2;"yyyy-mm-dd")&"' GROUP BY Col5 ORDER BY SUM(Col7) DESC LABEL Col5 '', SUM(Col7) ''"; 0); 3; 1); "-")`,
-      '',
-      '',
-      `=IF(B12="-"; 0; IFERROR(SUMIFS('${SHEET_NAMES.PENGELUARAN}'!$G$2:$G; '${SHEET_NAMES.PENGELUARAN}'!$E$2:$E; B12; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; ">="&$M$1; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; "<="&$M$2); 0))`,
       '',
       'Bahan Pokok & Beras',
-      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$2:$L; '${SHEET_NAMES.MARGIN}'!$D$2:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$2:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$2:$F); "beras|minyak|tahu|tempe|tepung|gula|garam|mie|bihun|soun|santan"))); 0)`,
-      `=IFERROR(H12/$H$16; 0)`,
-      `=REPT("█"; ROUND(I12*28)) & REPT("░"; 28-ROUND(I12*28))`,
-      ''
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$J$3:$J; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; '${SHEET_NAMES.MARGIN}'!$L$3:$L<>""; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "beras|minyak|tahu|tempe|tepung|gula|garam|mie|bihun|soun|santan|kacang tanah"))); 0)`,
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$3:$L; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "beras|minyak|tahu|tempe|tepung|gula|garam|mie|bihun|soun|santan|kacang tanah"))); 0)`,
+      '',
+      `=D13-F13`,
+      '',
+      `=IF(D13>0; H13/D13; 0)`,
+      `=IF(D13=0; "-"; IF(H13>0; "🟢 HEMAT"; IF(H13=0; "🟢 PAS"; "🔴 OVER BUDGET")))`
     ],
-    // R13
+    // R14: Buah Segar
     [
-      '',
-      `=IFERROR(INDEX(QUERY('${SHEET_NAMES.PENGELUARAN}'!$A$2:$G; "SELECT Col5, SUM(Col7) WHERE Col5 IS NOT NULL AND Col4 >= date '"&TEXT($M$1;"yyyy-mm-dd")&"' AND Col4 <= date '"&TEXT($M$2;"yyyy-mm-dd")&"' GROUP BY Col5 ORDER BY SUM(Col7) DESC LABEL Col5 '', SUM(Col7) ''"; 0); 4; 1); "-")`,
-      '',
-      '',
-      `=IF(B13="-"; 0; IFERROR(SUMIFS('${SHEET_NAMES.PENGELUARAN}'!$G$2:$G; '${SHEET_NAMES.PENGELUARAN}'!$E$2:$E; B13; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; ">="&$M$1; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; "<="&$M$2); 0))`,
       '',
       'Buah Segar',
-      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$2:$L; '${SHEET_NAMES.MARGIN}'!$D$2:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$2:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$2:$F); "buah|pisang|semangka|melon|jeruk|apel|pepaya|mangga|nanas|salak|anggur|kelengkeng|pir"))); 0)`,
-      `=IFERROR(H13/$H$16; 0)`,
-      `=REPT("█"; ROUND(I13*28)) & REPT("░"; 28-ROUND(I13*28))`,
-      ''
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$J$3:$J; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; '${SHEET_NAMES.MARGIN}'!$L$3:$L<>""; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "buah|pisang|semangka|melon|apel|pepaya|mangga|nanas|salak|anggur|kelengkeng|pir|naga"))); 0)`,
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$3:$L; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "buah|pisang|semangka|melon|apel|pepaya|mangga|nanas|salak|anggur|kelengkeng|pir|naga"))); 0)`,
+      '',
+      `=D14-F14`,
+      '',
+      `=IF(D14>0; H14/D14; 0)`,
+      `=IF(D14=0; "-"; IF(H14>0; "🟢 HEMAT"; IF(H14=0; "🟢 PAS"; "🔴 OVER BUDGET")))`
     ],
-    // R14: Bumbu Dapur
+    // R15: Bumbu Dapur
     [
-      '',
-      `=IFERROR(INDEX(QUERY('${SHEET_NAMES.PENGELUARAN}'!$A$2:$G; "SELECT Col5, SUM(Col7) WHERE Col5 IS NOT NULL AND Col4 >= date '"&TEXT($M$1;"yyyy-mm-dd")&"' AND Col4 <= date '"&TEXT($M$2;"yyyy-mm-dd")&"' GROUP BY Col5 ORDER BY SUM(Col7) DESC LABEL Col5 '', SUM(Col7) ''"; 0); 5; 1); "-")`,
-      '',
-      '',
-      `=IF(B14="-"; 0; IFERROR(SUMIFS('${SHEET_NAMES.PENGELUARAN}'!$G$2:$G; '${SHEET_NAMES.PENGELUARAN}'!$E$2:$E; B14; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; ">="&$M$1; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; "<="&$M$2); 0))`,
       '',
       'Bumbu Dapur',
-      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$2:$L; '${SHEET_NAMES.MARGIN}'!$D$2:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$2:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$2:$F); "bawang|cabai|cabe|lada|merica|kaldu|serai|lengkuas|salam|jeruk|wijen|jahe|kunyit|kemiri|jagung|saus|saos|kecap|bumbu|jinten"))); 0)`,
-      `=IFERROR(H14/$H$16; 0)`,
-      `=REPT("█"; ROUND(I14*28)) & REPT("░"; 28-ROUND(I14*28))`,
-      ''
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$J$3:$J; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; '${SHEET_NAMES.MARGIN}'!$L$3:$L<>""; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "bawang merah|bawang putih|bawang bomb|cabai|cabe|\\blada\\b|merica|kaldu|serai|sereh|lengkuas|salam|jeruk nipis|daun jeruk|jahe|kunyit|kemiri|saus|saos|kecap|bumbu|jinten|cuka|asam|baking powder|marinasi"))); 0)`,
+      '',
+      `=IFERROR(SUM(FILTER('${SHEET_NAMES.MARGIN}'!$L$3:$L; '${SHEET_NAMES.MARGIN}'!$D$3:$D>=$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D<=$M$2; REGEXMATCH(LOWER('${SHEET_NAMES.MARGIN}'!$F$3:$F); "bawang merah|bawang putih|bawang bomb|cabai|cabe|\\blada\\b|merica|kaldu|serai|sereh|lengkuas|salam|jeruk nipis|daun jeruk|jahe|kunyit|kemiri|saus|saos|kecap|bumbu|jinten|cuka|asam|baking powder|marinasi"))); 0)`,
+      '',
+      `=D15-F15`,
+      '',
+      `=IF(D15>0; H15/D15; 0)`,
+      `=IF(D15=0; "-"; IF(H15>0; "🟢 HEMAT"; IF(H15=0; "🟢 PAS"; "🔴 OVER BUDGET")))`
     ],
-    // R15: Belanja Belum Dirinci
+    // R16: Belum Dibelanjakan (Menunggu Nota)
     [
       '',
-      `=IFERROR(INDEX(QUERY('${SHEET_NAMES.PENGELUARAN}'!$A$2:$G; "SELECT Col5, SUM(Col7) WHERE Col5 IS NOT NULL AND Col4 >= date '"&TEXT($M$1;"yyyy-mm-dd")&"' AND Col4 <= date '"&TEXT($M$2;"yyyy-mm-dd")&"' GROUP BY Col5 ORDER BY SUM(Col7) DESC LABEL Col5 '', SUM(Col7) ''"; 0); 6; 1); "-")`,
+      'Belum Dibelanjakan (Menunggu Nota)',
       '',
+      `=IFERROR(SUMIFS('${SHEET_NAMES.MARGIN}'!$J$3:$J; '${SHEET_NAMES.MARGIN}'!$D$3:$D; ">="&$M$1; '${SHEET_NAMES.MARGIN}'!$D$3:$D; "<="&$M$2; '${SHEET_NAMES.MARGIN}'!$O$3:$O; "🟡 MENUNGGU INVOICE"); 0)`,
       '',
-      `=IF(B15="-"; 0; IFERROR(SUMIFS('${SHEET_NAMES.PENGELUARAN}'!$G$2:$G; '${SHEET_NAMES.PENGELUARAN}'!$E$2:$E; B15; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; ">="&$M$1; '${SHEET_NAMES.PENGELUARAN}'!$D$2:$D; "<="&$M$2); 0))`,
+      '0',
       '',
-      'Belanja Belum Dirinci',
-      `=IFERROR(D6 - SUM(H10:H14); 0)`,
-      `=IFERROR(H15/$H$16; 0)`,
-      `=REPT("█"; ROUND(I15*28)) & REPT("░"; 28-ROUND(I15*28))`,
-      ''
+      '-',
+      '',
+      '-',
+      '🟡 ANTREAN'
     ],
-    // R16: Totals
+    // R17: TOTAL KESELURUHAN (Total Evaluasi)
     [
       '',
-      'TOTAL BELANJA SUPPLIER',
+      'TOTAL EVALUASI ANGGARAN & BELANJA',
       '',
+      `=SUM(D11:D16)`,
       '',
-      `=SUM(E10:E15)`,
+      `=SUM(F11:F16)`,
       '',
-      'TOTAL BIAYA BAHAN',
-      `=SUM(H10:H15)`,
-      '100.0%',
+      `=SUM(H11:H15)`,
       '',
-      ''
+      `=IF(SUM(D11:D15)>0; H17/SUM(D11:D15); 0)`,
+      `=IF(H17>0; "🟢 SURPLUS"; IF(H17=0; "🟢 PAS"; "🔴 DEFISIT"))`
     ],
-    // R17: empty spacer (16px)
-    [],
-    // R18: Lower Titles (Area B18:E18 empty for pie chart overlay, G18:K18 Title)
+    // R18: empty spacer (16px)
+    ['', '', '', '', '', '', '', '', '', '', ''],
+    // R19: Lower Titles (Area B19:E19 empty for pie chart overlay, G19:K19 Title)
     ['', '', '', '', '', '', '10 TRANSAKSI BELANJA TERAKHIR', '', '', '', ''],
-    // R19: Subheaders
+    // R20: Subheaders (G20:K20)
     ['', '', '', '', '', '', 'Tanggal', 'Supplier', 'Nominal', 'Metode', 'ID Pengeluaran'],
   ];
 
-  // R20..R29: 10 Recent Transactions in G..K (B..E remain empty for pie chart overlay)
+  // R21..R30: 10 Recent Transactions in G..K (B..E remain empty for pie chart overlay)
   for (let i = 1; i <= 10; i++) {
     valuesDashboard.push([
       '',
@@ -323,10 +325,10 @@ export function getOperationalDashboardValues(unitName: string = 'SPPG Dapur') {
     ]);
   }
 
-  // R30: empty spacer (16px)
-  valuesDashboard.push([]);
+  // R31: empty spacer (16px)
+  valuesDashboard.push(['', '', '', '', '', '', '', '', '', '', '']);
 
-  // R31: Activity Log Title Banner (B31:K31)
+  // R32: Activity Log Title Banner (B32:K32)
   valuesDashboard.push([
     '',
     'LOG AKTIVITAS BOT & OPERASIONAL TERAKHIR',
@@ -341,7 +343,7 @@ export function getOperationalDashboardValues(unitName: string = 'SPPG Dapur') {
     '',
   ]);
 
-  // R32: Subheaders (B32:K32)
+  // R33: Subheaders (B33:K33)
   valuesDashboard.push([
     '',
     'Waktu',
@@ -356,7 +358,7 @@ export function getOperationalDashboardValues(unitName: string = 'SPPG Dapur') {
     'Status',
   ]);
 
-  // R33..R52: 20 Recent Activities (B..K)
+  // R34..R53: 20 Recent Activities (B..K)
   for (let i = 1; i <= 20; i++) {
     valuesDashboard.push([
       '',
@@ -397,7 +399,40 @@ export function getOperationalDashboardValues(unitName: string = 'SPPG Dapur') {
   ];
 
   const tabPerbandinganMarginHeaders = [
-    ['No SPPG Ref', 'ID Pendapatan', 'ID Pengeluaran', 'Tanggal', 'Nama Supplier', 'Uraian Bahan', 'Kuantitas', 'Satuan', 'Harga Pendapatan', 'Total Pendapatan', 'Harga Invoice', 'Total Realisasi', 'Margin Bersih (Rp)', '% Margin', 'Status']
+    [
+      'EVALUASI MARGIN & ANGGARAN PO',
+      '',
+      '',
+      '',
+      '',
+      '',
+      'SEMUA ID',
+      '',
+      'Total Pendapatan',
+      `=IF(OR($G$1=""; $G$1="SEMUA ID"); SUBTOTAL(109; J3:J); SUMIFS(J3:J; $B$3:$B; $G$1))`,
+      'Total Realisasi',
+      `=IF(OR($G$1=""; $G$1="SEMUA ID"); SUBTOTAL(109; L3:L); SUMIFS(L3:L; $B$3:$B; $G$1))`,
+      `=IF(J1>0; (J1-L1)/J1; 0)`,
+      `=J1-L1`,
+      `=IF(J1=0; "-"; IF(N1>0; "🟢 HEMAT"; IF(N1=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
+    ],
+    [
+      'No SPPG Ref',
+      'ID Pendapatan',
+      'ID Pengeluaran',
+      'Tanggal',
+      'Nama Supplier',
+      'Uraian Bahan',
+      'Kuantitas',
+      'Satuan',
+      'Harga Pendapatan',
+      'Total Pendapatan',
+      'Harga Invoice',
+      'Total Realisasi',
+      'Presentasi',
+      'Margin Bersih (Rp)',
+      'Status',
+    ]
   ];
 
   const tabMasterDataHeaders = [
@@ -434,13 +469,13 @@ export function getOperationalDashboardValues(unitName: string = 'SPPG Dapur') {
  */
 export function createOperationalDashboardStylingRequests(firstId: number): sheets_v4.Schema$Request[] {
   return [
-    // 0. Ensure 01_DASHBOARD grid has at least 56 rows & 14 cols so dimension styling succeeds
+    // 0. Ensure 01_DASHBOARD grid has at least 58 rows & 14 cols so dimension styling succeeds
     {
       updateSheetProperties: {
         properties: {
           sheetId: firstId,
           gridProperties: {
-            rowCount: 56,
+            rowCount: 58,
             columnCount: 14,
           },
         },
@@ -528,27 +563,37 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
       mergeCells: { range: { sheetId: firstId, startRowIndex: 6, endRowIndex: 7, startColumnIndex: 8, endColumnIndex: 11 }, mergeType: 'MERGE_ALL' },
     },
 
-    // Merges for Supplier Table Title (B9:E9)
+    // MASTER TABLE MERGES (Rows 9 to 17)
+    // Title Banner Merge B9:K9
     {
-      mergeCells: { range: { sheetId: firstId, startRowIndex: 8, endRowIndex: 9, startColumnIndex: 1, endColumnIndex: 5 }, mergeType: 'MERGE_ALL' },
+      mergeCells: {
+        range: { sheetId: firstId, startRowIndex: 8, endRowIndex: 9, startColumnIndex: 1, endColumnIndex: 11 },
+        mergeType: 'MERGE_ALL',
+      },
     },
-    // Merges for Supplier Rows (B10:D10 to B15:D15 and Total B16:D16)
-    ...[9, 10, 11, 12, 13, 14, 15].map((r) => ({
-      mergeCells: { range: { sheetId: firstId, startRowIndex: r, endRowIndex: r + 1, startColumnIndex: 1, endColumnIndex: 4 }, mergeType: 'MERGE_ALL' as const },
+    // Subheaders (Row 10): B10:C10, D10:E10, F10:G10, H10:I10
+    ...[
+      { start: 1, end: 3 },
+      { start: 3, end: 5 },
+      { start: 5, end: 7 },
+      { start: 7, end: 9 },
+    ].map((m) => ({
+      mergeCells: {
+        range: { sheetId: firstId, startRowIndex: 9, endRowIndex: 10, startColumnIndex: m.start, endColumnIndex: m.end },
+        mergeType: 'MERGE_ALL' as const,
+      },
     })),
+    // Data Rows 11 to 17 Merges: B..C, D..E, F..G, H..I per row
+    ...Array.from({ length: 7 }, (_, i) => 10 + i).flatMap((r) => [
+      { mergeCells: { range: { sheetId: firstId, startRowIndex: r, endRowIndex: r + 1, startColumnIndex: 1, endColumnIndex: 3 }, mergeType: 'MERGE_ALL' as const } },
+      { mergeCells: { range: { sheetId: firstId, startRowIndex: r, endRowIndex: r + 1, startColumnIndex: 3, endColumnIndex: 5 }, mergeType: 'MERGE_ALL' as const } },
+      { mergeCells: { range: { sheetId: firstId, startRowIndex: r, endRowIndex: r + 1, startColumnIndex: 5, endColumnIndex: 7 }, mergeType: 'MERGE_ALL' as const } },
+      { mergeCells: { range: { sheetId: firstId, startRowIndex: r, endRowIndex: r + 1, startColumnIndex: 7, endColumnIndex: 9 }, mergeType: 'MERGE_ALL' as const } },
+    ]),
 
-    // Merges for Category Table Title (G9:K9)
+    // Merges for 10 Transaksi Title (G19:K19)
     {
-      mergeCells: { range: { sheetId: firstId, startRowIndex: 8, endRowIndex: 9, startColumnIndex: 6, endColumnIndex: 11 }, mergeType: 'MERGE_ALL' },
-    },
-    // Merges for Category Progress Bars (J10:K10 to J15:K15 and Total J16:K16)
-    ...[9, 10, 11, 12, 13, 14, 15].map((r) => ({
-      mergeCells: { range: { sheetId: firstId, startRowIndex: r, endRowIndex: r + 1, startColumnIndex: 9, endColumnIndex: 11 }, mergeType: 'MERGE_ALL' as const },
-    })),
-
-    // Merges for 10 Transaksi Title (G18:K18)
-    {
-      mergeCells: { range: { sheetId: firstId, startRowIndex: 17, endRowIndex: 18, startColumnIndex: 6, endColumnIndex: 11 }, mergeType: 'MERGE_ALL' },
+      mergeCells: { range: { sheetId: firstId, startRowIndex: 18, endRowIndex: 19, startColumnIndex: 6, endColumnIndex: 11 }, mergeType: 'MERGE_ALL' },
     },
 
     // Banner Styling (B2:G3)
@@ -789,164 +834,159 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
       },
     })),
 
-    // Section Headers (Row 9: B9:E9 and G9:K9)
-    ...[
-      { start: 1, end: 5 },
-      { start: 6, end: 11 },
-    ].map((r) => ({
+    // MASTER TABLE FORMATTING (Rows 9 to 17)
+    // Title Banner Styling (B9:K9)
+    {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 8, endRowIndex: 9, startColumnIndex: r.start, endColumnIndex: r.end },
+        range: { sheetId: firstId, startRowIndex: 8, endRowIndex: 9, startColumnIndex: 1, endColumnIndex: 11 },
         cell: {
           userEnteredFormat: {
             backgroundColor: hexToRgbColor(BGN_PALETTE.DEEP_NAVY),
-            textFormat: { foregroundColor: hexToRgbColor(BGN_PALETTE.WHITE), bold: true, fontSize: 9 },
-            verticalAlignment: 'MIDDLE',
-            padding: { left: 10 },
-          },
-        },
-        fields: 'userEnteredFormat(backgroundColor,textFormat,verticalAlignment,padding)',
-      },
-    })),
-
-    // Currency format for Supplier Table (E10:E16)
-    {
-      repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 9, endRowIndex: 16, startColumnIndex: 4, endColumnIndex: 5 },
-        cell: {
-          userEnteredFormat: {
-            numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' },
-            textFormat: { bold: true },
-            horizontalAlignment: 'RIGHT',
-            verticalAlignment: 'MIDDLE',
-            padding: { right: 8 },
-          },
-        },
-        fields: 'userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment,padding)',
-      },
-    },
-    // Supplier Table Left Align for names (B10:D15)
-    {
-      repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 9, endRowIndex: 15, startColumnIndex: 1, endColumnIndex: 4 },
-        cell: {
-          userEnteredFormat: {
-            verticalAlignment: 'MIDDLE',
-            padding: { left: 8 },
-          },
-        },
-        fields: 'userEnteredFormat(verticalAlignment,padding)',
-      },
-    },
-    // Supplier Table Total Label (B16:D16)
-    {
-      repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 15, endRowIndex: 16, startColumnIndex: 1, endColumnIndex: 4 },
-        cell: {
-          userEnteredFormat: {
-            textFormat: { bold: true, fontSize: 9, foregroundColor: hexToRgbColor(BGN_PALETTE.SLATE_GRAY) },
-            verticalAlignment: 'MIDDLE',
-            padding: { left: 8 },
-          },
-        },
-        fields: 'userEnteredFormat(textFormat,verticalAlignment,padding)',
-      },
-    },
-
-    // Category Table Formatting (G10:K16)
-    // Category Names (G10:G15)
-    {
-      repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 9, endRowIndex: 15, startColumnIndex: 6, endColumnIndex: 7 },
-        cell: {
-          userEnteredFormat: {
-            verticalAlignment: 'MIDDLE',
-            padding: { left: 8 },
-          },
-        },
-        fields: 'userEnteredFormat(verticalAlignment,padding)',
-      },
-    },
-    // Category Amounts (H10:H16)
-    {
-      repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 9, endRowIndex: 16, startColumnIndex: 7, endColumnIndex: 8 },
-        cell: {
-          userEnteredFormat: {
-            numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' },
-            textFormat: { bold: true },
-            horizontalAlignment: 'RIGHT',
-            verticalAlignment: 'MIDDLE',
-            padding: { right: 8 },
-          },
-        },
-        fields: 'userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment,padding)',
-      },
-    },
-    // Percent format for Category Table (I10:I16)
-    {
-      repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 9, endRowIndex: 16, startColumnIndex: 8, endColumnIndex: 9 },
-        cell: {
-          userEnteredFormat: {
-            numberFormat: { type: 'PERCENT', pattern: '0.0%' },
+            textFormat: { foregroundColor: hexToRgbColor(BGN_PALETTE.WHITE), bold: true, fontSize: 10 },
             horizontalAlignment: 'CENTER',
             verticalAlignment: 'MIDDLE',
           },
         },
-        fields: 'userEnteredFormat(numberFormat,horizontalAlignment,verticalAlignment)',
+        fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
       },
     },
-    // Progress Bar format (J10:K16)
+    // Subheaders Styling (Row 10, B10:K10)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 9, endRowIndex: 16, startColumnIndex: 9, endColumnIndex: 11 },
+        range: { sheetId: firstId, startRowIndex: 9, endRowIndex: 10, startColumnIndex: 1, endColumnIndex: 11 },
         cell: {
           userEnteredFormat: {
-            textFormat: { foregroundColor: { red: 0, green: 0.54, blue: 0.48 }, fontSize: 9 },
+            backgroundColor: hexToRgbColor(BGN_PALETTE.SLATE_LIGHT),
+            textFormat: { foregroundColor: hexToRgbColor(BGN_PALETTE.DEEP_NAVY), bold: true, fontSize: 9 },
+            horizontalAlignment: 'CENTER',
+            verticalAlignment: 'MIDDLE',
+          },
+        },
+        fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
+      },
+    },
+    // Category labels (Col B..C: left align, padding)
+    {
+      repeatCell: {
+        range: { sheetId: firstId, startRowIndex: 10, endRowIndex: 16, startColumnIndex: 1, endColumnIndex: 3 },
+        cell: {
+          userEnteredFormat: {
+            textFormat: { fontSize: 9, bold: false },
             horizontalAlignment: 'LEFT',
             verticalAlignment: 'MIDDLE',
-            padding: { left: 4 },
+            padding: { left: 8 },
           },
         },
         fields: 'userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment,padding)',
       },
     },
-    // Total Category Label (G16)
+    // Pagu Currency (Col D..E)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 15, endRowIndex: 16, startColumnIndex: 6, endColumnIndex: 7 },
+        range: { sheetId: firstId, startRowIndex: 10, endRowIndex: 17, startColumnIndex: 3, endColumnIndex: 5 },
         cell: {
           userEnteredFormat: {
-            textFormat: { bold: true, fontSize: 9, foregroundColor: hexToRgbColor(BGN_PALETTE.SLATE_GRAY) },
+            numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' },
+            textFormat: { fontSize: 9 },
+            horizontalAlignment: 'RIGHT',
             verticalAlignment: 'MIDDLE',
-            padding: { left: 8 },
+            padding: { right: 8 },
           },
         },
-        fields: 'userEnteredFormat(textFormat,verticalAlignment,padding)',
+        fields: 'userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment,padding)',
       },
     },
-
-    // Dotted/Solid Top Border on Totals Row 16
-    {
-      updateBorders: {
-        range: { sheetId: firstId, startRowIndex: 15, endRowIndex: 16, startColumnIndex: 1, endColumnIndex: 5 },
-        top: { style: 'SOLID', color: { red: 0.8, green: 0.8, blue: 0.8 } },
-        bottom: { style: 'DOUBLE', color: { red: 0.8, green: 0.8, blue: 0.8 } },
-      },
-    },
-    {
-      updateBorders: {
-        range: { sheetId: firstId, startRowIndex: 15, endRowIndex: 16, startColumnIndex: 6, endColumnIndex: 11 },
-        top: { style: 'SOLID', color: { red: 0.8, green: 0.8, blue: 0.8 } },
-        bottom: { style: 'DOUBLE', color: { red: 0.8, green: 0.8, blue: 0.8 } },
-      },
-    },
-
-    // Lower Section: 10 Transaksi Belanja Terakhir (G18:K29)
-    // Header (Row 18: G18:K18)
+    // Realisasi Currency (Col F..G)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 17, endRowIndex: 18, startColumnIndex: 6, endColumnIndex: 11 },
+        range: { sheetId: firstId, startRowIndex: 10, endRowIndex: 17, startColumnIndex: 5, endColumnIndex: 7 },
+        cell: {
+          userEnteredFormat: {
+            numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' },
+            textFormat: { fontSize: 9 },
+            horizontalAlignment: 'RIGHT',
+            verticalAlignment: 'MIDDLE',
+            padding: { right: 8 },
+          },
+        },
+        fields: 'userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment,padding)',
+      },
+    },
+    // Penghematan Currency (Col H..I)
+    {
+      repeatCell: {
+        range: { sheetId: firstId, startRowIndex: 10, endRowIndex: 17, startColumnIndex: 7, endColumnIndex: 9 },
+        cell: {
+          userEnteredFormat: {
+            numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' },
+            textFormat: { fontSize: 9, bold: true },
+            horizontalAlignment: 'RIGHT',
+            verticalAlignment: 'MIDDLE',
+            padding: { right: 8 },
+          },
+        },
+        fields: 'userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment,padding)',
+      },
+    },
+    // % Efisiensi (Col J)
+    {
+      repeatCell: {
+        range: { sheetId: firstId, startRowIndex: 10, endRowIndex: 17, startColumnIndex: 9, endColumnIndex: 10 },
+        cell: {
+          userEnteredFormat: {
+            numberFormat: { type: 'PERCENT', pattern: '0.0%' },
+            textFormat: { fontSize: 9, bold: true },
+            horizontalAlignment: 'CENTER',
+            verticalAlignment: 'MIDDLE',
+          },
+        },
+        fields: 'userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment)',
+      },
+    },
+    // Status Badge (Col K)
+    {
+      repeatCell: {
+        range: { sheetId: firstId, startRowIndex: 10, endRowIndex: 17, startColumnIndex: 10, endColumnIndex: 11 },
+        cell: {
+          userEnteredFormat: {
+            textFormat: { fontSize: 9, bold: true },
+            horizontalAlignment: 'CENTER',
+            verticalAlignment: 'MIDDLE',
+          },
+        },
+        fields: 'userEnteredFormat(textFormat,horizontalAlignment,verticalAlignment)',
+      },
+    },
+    // Total Row 17 styling (bold, double bottom border)
+    {
+      repeatCell: {
+        range: { sheetId: firstId, startRowIndex: 16, endRowIndex: 17, startColumnIndex: 1, endColumnIndex: 11 },
+        cell: {
+          userEnteredFormat: {
+            textFormat: { bold: true, fontSize: 9 },
+            backgroundColor: { red: 0.96, green: 0.97, blue: 0.99 },
+            verticalAlignment: 'MIDDLE',
+          },
+        },
+        fields: 'userEnteredFormat(textFormat,backgroundColor,verticalAlignment)',
+      },
+    },
+    // Master Table Borders
+    {
+      updateBorders: {
+        range: { sheetId: firstId, startRowIndex: 8, endRowIndex: 17, startColumnIndex: 1, endColumnIndex: 11 },
+        left: { style: 'SOLID', color: { red: 0.8, green: 0.8, blue: 0.8 } },
+        right: { style: 'SOLID', color: { red: 0.8, green: 0.8, blue: 0.8 } },
+        bottom: { style: 'DOUBLE', color: { red: 0.7, green: 0.7, blue: 0.7 } },
+        innerHorizontal: { style: 'SOLID', color: { red: 0.9, green: 0.9, blue: 0.9 } },
+      },
+    },
+
+    // Lower Section: 10 Transaksi Belanja Terakhir (G19:K30)
+    // Header (Row 19: G19:K19)
+    {
+      repeatCell: {
+        range: { sheetId: firstId, startRowIndex: 18, endRowIndex: 19, startColumnIndex: 6, endColumnIndex: 11 },
         cell: {
           userEnteredFormat: {
             backgroundColor: hexToRgbColor(BGN_PALETTE.DEEP_NAVY),
@@ -958,10 +998,10 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
         fields: 'userEnteredFormat(backgroundColor,textFormat,verticalAlignment,padding)',
       },
     },
-    // Subheaders (Row 19: G19:K19)
+    // Subheaders (Row 20: G20:K20)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 18, endRowIndex: 19, startColumnIndex: 6, endColumnIndex: 11 },
+        range: { sheetId: firstId, startRowIndex: 19, endRowIndex: 20, startColumnIndex: 6, endColumnIndex: 11 },
         cell: {
           userEnteredFormat: {
             backgroundColor: { red: 0.91, green: 0.94, blue: 0.97 },
@@ -973,10 +1013,10 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
         fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
       },
     },
-    // Date format for Recent Transactions Tanggal (Col G: index 6, Row 20-29)
+    // Date format for Recent Transactions Tanggal (Col G: index 6, Row 21-30)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 19, endRowIndex: 29, startColumnIndex: 6, endColumnIndex: 7 },
+        range: { sheetId: firstId, startRowIndex: 20, endRowIndex: 30, startColumnIndex: 6, endColumnIndex: 7 },
         cell: {
           userEnteredFormat: {
             numberFormat: { type: 'DATE', pattern: 'yyyy-mm-dd' },
@@ -987,10 +1027,10 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
         fields: 'userEnteredFormat(numberFormat,horizontalAlignment,verticalAlignment)',
       },
     },
-    // Uraian Bahan (Col H: index 7, Row 20-29)
+    // Supplier (Col H: index 7, Row 21-30)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 19, endRowIndex: 29, startColumnIndex: 7, endColumnIndex: 8 },
+        range: { sheetId: firstId, startRowIndex: 20, endRowIndex: 30, startColumnIndex: 7, endColumnIndex: 8 },
         cell: {
           userEnteredFormat: {
             verticalAlignment: 'MIDDLE',
@@ -1000,10 +1040,10 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
         fields: 'userEnteredFormat(verticalAlignment,padding)',
       },
     },
-    // Currency format for Recent Transactions Nominal (Col I: index 8, Row 20-29)
+    // Currency format for Recent Transactions Nominal (Col I: index 8, Row 21-30)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 19, endRowIndex: 29, startColumnIndex: 8, endColumnIndex: 9 },
+        range: { sheetId: firstId, startRowIndex: 20, endRowIndex: 30, startColumnIndex: 8, endColumnIndex: 9 },
         cell: {
           userEnteredFormat: {
             numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' },
@@ -1016,10 +1056,10 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
         fields: 'userEnteredFormat(numberFormat,textFormat,horizontalAlignment,verticalAlignment,padding)',
       },
     },
-    // Supplier & Status (Col J & K: index 9 & 10, Row 20-29)
+    // Supplier & Status (Col J & K: index 9 & 10, Row 21-30)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 19, endRowIndex: 29, startColumnIndex: 9, endColumnIndex: 11 },
+        range: { sheetId: firstId, startRowIndex: 20, endRowIndex: 30, startColumnIndex: 9, endColumnIndex: 11 },
         cell: {
           userEnteredFormat: {
             horizontalAlignment: 'CENTER',
@@ -1029,10 +1069,10 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
         fields: 'userEnteredFormat(horizontalAlignment,verticalAlignment)',
       },
     },
-    // Subtle row borders for 10 Transaksi (Row 18-29)
+    // Subtle row borders for 10 Transaksi (Row 19-30)
     {
       updateBorders: {
-        range: { sheetId: firstId, startRowIndex: 17, endRowIndex: 29, startColumnIndex: 6, endColumnIndex: 11 },
+        range: { sheetId: firstId, startRowIndex: 18, endRowIndex: 30, startColumnIndex: 6, endColumnIndex: 11 },
         left: { style: 'SOLID', color: { red: 0.85, green: 0.85, blue: 0.85 } },
         right: { style: 'SOLID', color: { red: 0.85, green: 0.85, blue: 0.85 } },
         bottom: { style: 'SOLID', color: { red: 0.85, green: 0.85, blue: 0.85 } },
@@ -1040,19 +1080,19 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
       },
     },
 
-    // Merges for Activity Log Banner Title (B31:K31)
+    // Merges for Activity Log Banner Title (B32:K32)
     {
-      mergeCells: { range: { sheetId: firstId, startRowIndex: 30, endRowIndex: 31, startColumnIndex: 1, endColumnIndex: 11 }, mergeType: 'MERGE_ALL' },
+      mergeCells: { range: { sheetId: firstId, startRowIndex: 31, endRowIndex: 32, startColumnIndex: 1, endColumnIndex: 11 }, mergeType: 'MERGE_ALL' },
     },
-    // Merges for Activity Log Subheaders (Pesan E32:G32, Aksi H32:J32)
+    // Merges for Activity Log Subheaders (Pesan E33:G33, Aksi H33:J33)
     {
-      mergeCells: { range: { sheetId: firstId, startRowIndex: 31, endRowIndex: 32, startColumnIndex: 4, endColumnIndex: 7 }, mergeType: 'MERGE_ALL' },
+      mergeCells: { range: { sheetId: firstId, startRowIndex: 32, endRowIndex: 33, startColumnIndex: 4, endColumnIndex: 7 }, mergeType: 'MERGE_ALL' },
     },
     {
-      mergeCells: { range: { sheetId: firstId, startRowIndex: 31, endRowIndex: 32, startColumnIndex: 7, endColumnIndex: 10 }, mergeType: 'MERGE_ALL' },
+      mergeCells: { range: { sheetId: firstId, startRowIndex: 32, endRowIndex: 33, startColumnIndex: 7, endColumnIndex: 10 }, mergeType: 'MERGE_ALL' },
     },
-    // Merges for Activity Log Data Rows (R33..R52, row index 32..51)
-    ...Array.from({ length: 20 }, (_, idx) => 32 + idx).flatMap((r) => [
+    // Merges for Activity Log Data Rows (R34..R53, row index 33..52)
+    ...Array.from({ length: 20 }, (_, idx) => 33 + idx).flatMap((r) => [
       {
         mergeCells: { range: { sheetId: firstId, startRowIndex: r, endRowIndex: r + 1, startColumnIndex: 4, endColumnIndex: 7 }, mergeType: 'MERGE_ALL' as const },
       },
@@ -1061,10 +1101,10 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
       },
     ]),
 
-    // Activity Log Banner Styling (B31:K31)
+    // Activity Log Banner Styling (B32:K32)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 30, endRowIndex: 31, startColumnIndex: 1, endColumnIndex: 11 },
+        range: { sheetId: firstId, startRowIndex: 31, endRowIndex: 32, startColumnIndex: 1, endColumnIndex: 11 },
         cell: {
           userEnteredFormat: {
             backgroundColor: hexToRgbColor(BGN_PALETTE.DEEP_NAVY),
@@ -1077,10 +1117,10 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
       },
     },
 
-    // Activity Log Subheader Styling (B32:K32)
+    // Activity Log Subheader Styling (B33:K33)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 31, endRowIndex: 32, startColumnIndex: 1, endColumnIndex: 11 },
+        range: { sheetId: firstId, startRowIndex: 32, endRowIndex: 33, startColumnIndex: 1, endColumnIndex: 11 },
         cell: {
           userEnteredFormat: {
             backgroundColor: hexToRgbColor(BGN_PALETTE.SLATE_LIGHT),
@@ -1093,11 +1133,11 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
       },
     },
 
-    // Activity Log Data Rows Formatting (R33..R52, index 32..52)
+    // Activity Log Data Rows Formatting (R34..R53, index 33..53)
     // Timestamp (Col B)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 32, endRowIndex: 52, startColumnIndex: 1, endColumnIndex: 2 },
+        range: { sheetId: firstId, startRowIndex: 33, endRowIndex: 53, startColumnIndex: 1, endColumnIndex: 2 },
         cell: {
           userEnteredFormat: {
             textFormat: { foregroundColor: hexToRgbColor(BGN_PALETTE.SLATE_GRAY), fontSize: 9 },
@@ -1111,7 +1151,7 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
     // Pengguna (Col C)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 32, endRowIndex: 52, startColumnIndex: 2, endColumnIndex: 3 },
+        range: { sheetId: firstId, startRowIndex: 33, endRowIndex: 53, startColumnIndex: 2, endColumnIndex: 3 },
         cell: {
           userEnteredFormat: {
             textFormat: { foregroundColor: hexToRgbColor(BGN_PALETTE.DEEP_NAVY), bold: true, fontSize: 9 },
@@ -1125,7 +1165,7 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
     // Tipe (Col D)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 32, endRowIndex: 52, startColumnIndex: 3, endColumnIndex: 4 },
+        range: { sheetId: firstId, startRowIndex: 33, endRowIndex: 53, startColumnIndex: 3, endColumnIndex: 4 },
         cell: {
           userEnteredFormat: {
             textFormat: { fontSize: 9 },
@@ -1139,7 +1179,7 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
     // Pesan Pengguna (Col E:G)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 32, endRowIndex: 52, startColumnIndex: 4, endColumnIndex: 7 },
+        range: { sheetId: firstId, startRowIndex: 33, endRowIndex: 53, startColumnIndex: 4, endColumnIndex: 7 },
         cell: {
           userEnteredFormat: {
             textFormat: { fontSize: 9 },
@@ -1154,7 +1194,7 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
     // Aksi & Respon Sistem (Col H:J)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 32, endRowIndex: 52, startColumnIndex: 7, endColumnIndex: 10 },
+        range: { sheetId: firstId, startRowIndex: 33, endRowIndex: 53, startColumnIndex: 7, endColumnIndex: 10 },
         cell: {
           userEnteredFormat: {
             textFormat: { fontSize: 9 },
@@ -1169,7 +1209,7 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
     // Status (Col K)
     {
       repeatCell: {
-        range: { sheetId: firstId, startRowIndex: 32, endRowIndex: 52, startColumnIndex: 10, endColumnIndex: 11 },
+        range: { sheetId: firstId, startRowIndex: 33, endRowIndex: 53, startColumnIndex: 10, endColumnIndex: 11 },
         cell: {
           userEnteredFormat: {
             textFormat: { bold: true, fontSize: 9 },
@@ -1181,10 +1221,10 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
       },
     },
 
-    // Subtle borders for Activity Log Table (Row 31..52, Col B..K)
+    // Subtle borders for Activity Log Table (Row 32..53, Col B..K)
     {
       updateBorders: {
-        range: { sheetId: firstId, startRowIndex: 30, endRowIndex: 52, startColumnIndex: 1, endColumnIndex: 11 },
+        range: { sheetId: firstId, startRowIndex: 31, endRowIndex: 53, startColumnIndex: 1, endColumnIndex: 11 },
         left: { style: 'SOLID', color: { red: 0.85, green: 0.85, blue: 0.85 } },
         right: { style: 'SOLID', color: { red: 0.85, green: 0.85, blue: 0.85 } },
         bottom: { style: 'SOLID', color: { red: 0.85, green: 0.85, blue: 0.85 } },
@@ -1218,14 +1258,19 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
 
     // Row Heights on 01_DASHBOARD
     ...[
-      { start: 0, end: 16, height: 21 },
-      { start: 16, end: 17, height: 16 }, // R17: Spacer row
-      { start: 17, end: 29, height: 21 }, // R18..R29
-      { start: 29, end: 30, height: 16 }, // R30: Spacer row
-      { start: 30, end: 31, height: 26 }, // R31: Log banner
-      { start: 31, end: 32, height: 22 }, // R32: Log subheaders
-      { start: 32, end: 52, height: 21 }, // R33..R52: 20 log rows
-      { start: 52, end: 56, height: 16 }, // R53..R56: bottom margin
+      { start: 0, end: 1, height: 16 },   // R1: spacer
+      { start: 1, end: 3, height: 26 },   // R2..R3: Banner & filter
+      { start: 3, end: 4, height: 16 },   // R4: spacer
+      { start: 4, end: 7, height: 26 },   // R5..R7: KPI cards
+      { start: 7, end: 8, height: 21 },   // R8: spacer
+      { start: 8, end: 17, height: 22 },  // R9..R17: Master Table
+      { start: 17, end: 18, height: 16 }, // R18: spacer
+      { start: 18, end: 30, height: 21 }, // R19..R30: 10 Transaksi & Chart
+      { start: 30, end: 31, height: 16 }, // R31: spacer
+      { start: 31, end: 32, height: 26 }, // R32: Log banner
+      { start: 32, end: 33, height: 22 }, // R33: Log subheaders
+      { start: 33, end: 53, height: 21 }, // R34..R53: 20 log rows
+      { start: 53, end: 58, height: 16 }, // R54..R58: bottom margin
     ].map((rh) => ({
       updateDimensionProperties: {
         range: { sheetId: firstId, dimension: 'ROWS', startIndex: rh.start, endIndex: rh.end },
@@ -1237,14 +1282,14 @@ export function createOperationalDashboardStylingRequests(firstId: number): shee
 }
 
 /**
- * Menambahkan Diagram Pie Chart (Pengeluaran per Kategori) pada range B18:E29
+ * Menambahkan Diagram Pie Chart (Distribusi Realisasi Belanja Bahan Pokok) pada range B19:E30
  */
 export function createOperationalDashboardChartRequest(firstId: number): sheets_v4.Schema$Request {
   return {
     addChart: {
       chart: {
         spec: {
-          title: 'Pengeluaran per Kategori',
+          title: 'Distribusi Realisasi Belanja Bahan Pokok',
           titleTextFormat: {
             fontFamily: 'Roboto',
             fontSize: 11,
@@ -1259,10 +1304,10 @@ export function createOperationalDashboardChartRequest(firstId: number): sheets_
                 sources: [
                   {
                     sheetId: firstId,
-                    startRowIndex: 9,
+                    startRowIndex: 10,
                     endRowIndex: 15,
-                    startColumnIndex: 6,
-                    endColumnIndex: 7,
+                    startColumnIndex: 1,
+                    endColumnIndex: 2, // B (Kategori Gizi)
                   },
                 ],
               },
@@ -1272,10 +1317,10 @@ export function createOperationalDashboardChartRequest(firstId: number): sheets_
                 sources: [
                   {
                     sheetId: firstId,
-                    startRowIndex: 9,
+                    startRowIndex: 10,
                     endRowIndex: 15,
-                    startColumnIndex: 7,
-                    endColumnIndex: 8,
+                    startColumnIndex: 5,
+                    endColumnIndex: 6, // F (Realisasi Belanja)
                   },
                 ],
               },
@@ -1286,12 +1331,12 @@ export function createOperationalDashboardChartRequest(firstId: number): sheets_
           overlayPosition: {
             anchorCell: {
               sheetId: firstId,
-              rowIndex: 17,
+              rowIndex: 18, // B19
               columnIndex: 1,
             },
-            offsetYPixels: 8,
+            offsetYPixels: 4,
             widthPixels: 536,
-            heightPixels: 252,
+            heightPixels: 260,
           },
         },
       },

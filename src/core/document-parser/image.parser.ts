@@ -31,6 +31,20 @@ export function cleanNumeric(val: any, fallback = 0): number {
   return fallback;
 }
 
+/**
+ * Normalizes and sanitizes SPPG Order / PO reference number.
+ * Strips redundant prefixes like "No.", "No: ", "Nomor: ", "No PO:", "PO: ", etc.
+ * Example: "No. 53/11/09/26" -> "53/11/09/26"
+ */
+export function cleanOrderNo(val: any): string {
+  if (!val || typeof val !== "string") return "";
+  let clean = val.trim();
+  if (/^PO-AUTO$/i.test(clean)) return "PO-AUTO";
+  clean = clean.replace(/^(nomor|no\.?)\s*(po)?[:.\s-]*/i, "").trim();
+  clean = clean.replace(/^po[:.\s_/-]+/i, "").trim();
+  return clean;
+}
+
 /** Tahun operasional program MBG BGN. Semua dokumen diterbitkan di tahun ini atau sesudahnya. */
 const MBG_PROGRAM_YEAR = 2026;
 
@@ -301,7 +315,7 @@ export async function parseImageDocument(
       parsed.payload = {
         type: "income",
         sppg_unit: defaultUnit,
-        order_no: p.receipt_no || p.sppg_ref_no || "PO-AUTO",
+        order_no: cleanOrderNo(p.receipt_no || p.sppg_ref_no) || "PO-AUTO",
         order_date: p.date || cleanDateString(""),
         items: (p.items || []).map((it: any, idx: number) => ({
           no: idx + 1,
@@ -360,6 +374,7 @@ export async function parseImageDocument(
     // CASE 1: SPPG ORDER (INCOME)
     if (parsed.document_type === "SPPG_ORDER" && parsed.payload) {
       const p = parsed.payload;
+      p.order_no = cleanOrderNo(p.order_no);
       p.order_date = cleanDateString(p.order_date);
       p.arrival_date = p.order_date;
       p.total_amount = cleanNumeric(p.total_amount);

@@ -44,7 +44,7 @@ export class MarginSheetsService {
     try {
       const res = await client.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A2:O`,
+        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:O`,
       });
       const rows = res.data?.values || [];
       const cleanItem = itemName.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -87,7 +87,7 @@ export class MarginSheetsService {
 
         if (!isAlreadyComplete) {
           candidates.push({
-            rowIndex: rIdx + 2,
+            rowIndex: rIdx + 3,
             sppg_ref_no: String(row[0] || "").trim(),
             order_date: String((isNewLayout ? row[3] : row[1]) || "").trim(),
             supplier_name: String((isNewLayout ? row[4] : row[2]) || "").trim(),
@@ -126,7 +126,7 @@ export class MarginSheetsService {
     try {
       const rekapRes = await client.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A2:I`,
+        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:I`,
       });
       const rekapRows = rekapRes.data.values || [];
       const cleanOrder = orderNo.trim();
@@ -153,7 +153,7 @@ export class MarginSheetsService {
         const rItem = String(r[5] || r[3] || "").toLowerCase().trim();
 
         if (rOrder === cleanOrder && (rItem === cleanOrigName || cleanOrigName.includes(rItem) || rItem.includes(cleanOrigName))) {
-          const rekapRowNum = idx + 2;
+          const rekapRowNum = idx + 3;
           await client.spreadsheets.values.update({
             spreadsheetId,
             range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!${targetColLetter}${rekapRowNum}`,
@@ -200,7 +200,7 @@ export class MarginSheetsService {
     try {
       const rekapRes = await client.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A2:L`,
+        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:L`,
       });
       const rekapRows = rekapRes.data.values || [];
       const cleanOrder = orderNo.trim();
@@ -215,7 +215,7 @@ export class MarginSheetsService {
           (!cleanOrder || cleanOrder === "-" || rOrder === cleanOrder) &&
           (rItem === cleanOrigName || cleanOrigName.includes(rItem) || rItem.includes(cleanOrigName))
         ) {
-          const rekapRowNum = idx + 2;
+          const rekapRowNum = idx + 3;
           await client.spreadsheets.values.update({
             spreadsheetId,
             range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!${targetColLetter}${rekapRowNum}`,
@@ -229,10 +229,10 @@ export class MarginSheetsService {
             const statusFormula =
               numVal <= 0
                 ? "🟡 MENUNGGU INVOICE"
-                : `=IF(L${rekapRowNum}=""; "🟡 MENUNGGU INVOICE"; IF(M${rekapRowNum}>0; "🟢 HEMAT"; IF(M${rekapRowNum}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`;
+                : `=IF(L${rekapRowNum}=""; "🟡 MENUNGGU INVOICE"; IF(N${rekapRowNum}>0; "🟢 HEMAT"; IF(N${rekapRowNum}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`;
             await client.spreadsheets.values.update({
               spreadsheetId,
-              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!N${rekapRowNum}`,
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${rekapRowNum}`,
               valueInputOption: "USER_ENTERED",
               requestBody: { values: [[statusFormula]] },
             });

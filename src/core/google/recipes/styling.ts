@@ -100,7 +100,7 @@ export function createInit5TabsBatchRequests(defaultSheetId: number = 0): sheets
           gridProperties: {
             rowCount: 5000,
             columnCount: 16,
-            frozenRowCount: 1
+            frozenRowCount: 2
           }
         }
       }
@@ -205,6 +205,27 @@ export function createDataValidationBatchRequests(sheetMap?: Map<string, number>
           endRowIndex: 5000,
           startColumnIndex: 0,
           endColumnIndex: 15,
+        },
+      },
+    },
+    // Tab 06 (06_MARGIN): Dropdown Filter PILIH ID PENDAPATAN pada Sel G1:H1
+    {
+      setDataValidation: {
+        range: {
+          sheetId: perbandinganMarginId,
+          startRowIndex: 0,
+          endRowIndex: 1,
+          startColumnIndex: 6,
+          endColumnIndex: 8,
+        },
+        rule: {
+          condition: {
+            type: 'ONE_OF_RANGE',
+            values: [{ userEnteredValue: `='${SHEET_NAMES.MASTER_DATA}'!$E$2:$E` }],
+          },
+          inputMessage: 'Pilih ID Pendapatan atau SEMUA ID untuk filter evaluasi margin',
+          strict: false,
+          showCustomUi: true,
         },
       },
     },
@@ -428,15 +449,69 @@ export function createNumberFormattingBatchRequests(sheetMap?: Map<string, numbe
         fields: 'userEnteredFormat.numberFormat'
       }
     },
-    // Tab 06 (PERBANDINGAN_MARGIN): Harga Pagu, Total Pagu, Harga Invoice, Total Realisasi, Margin Bersih (Kolom I..M)
+    // Tab 06 (PERBANDINGAN_MARGIN): Baris 1 Filter & Subtotal (J1, L1, N1: Currency, M1: Percent)
     {
       repeatCell: {
         range: {
           sheetId: perbandinganMarginId,
-          startRowIndex: 1,
+          startRowIndex: 0,
+          endRowIndex: 1,
+          startColumnIndex: 9,
+          endColumnIndex: 10
+        },
+        cell: { userEnteredFormat: { numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' } } },
+        fields: 'userEnteredFormat.numberFormat'
+      }
+    },
+    {
+      repeatCell: {
+        range: {
+          sheetId: perbandinganMarginId,
+          startRowIndex: 0,
+          endRowIndex: 1,
+          startColumnIndex: 11,
+          endColumnIndex: 12
+        },
+        cell: { userEnteredFormat: { numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' } } },
+        fields: 'userEnteredFormat.numberFormat'
+      }
+    },
+    {
+      repeatCell: {
+        range: {
+          sheetId: perbandinganMarginId,
+          startRowIndex: 0,
+          endRowIndex: 1,
+          startColumnIndex: 12,
+          endColumnIndex: 13
+        },
+        cell: { userEnteredFormat: { numberFormat: { type: 'PERCENT', pattern: '0.00%' } } },
+        fields: 'userEnteredFormat.numberFormat'
+      }
+    },
+    {
+      repeatCell: {
+        range: {
+          sheetId: perbandinganMarginId,
+          startRowIndex: 0,
+          endRowIndex: 1,
+          startColumnIndex: 13,
+          endColumnIndex: 14
+        },
+        cell: { userEnteredFormat: { numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' } } },
+        fields: 'userEnteredFormat.numberFormat'
+      }
+    },
+    // Tab 06 (PERBANDINGAN_MARGIN): Data Transaksi (Baris 3..5000)
+    // Harga Pendapatan, Total Pendapatan, Harga Invoice, Total Realisasi (Kolom I..L)
+    {
+      repeatCell: {
+        range: {
+          sheetId: perbandinganMarginId,
+          startRowIndex: 2,
           endRowIndex: 5000,
           startColumnIndex: 8,
-          endColumnIndex: 13
+          endColumnIndex: 12
         },
         cell: {
           userEnteredFormat: {
@@ -446,19 +521,37 @@ export function createNumberFormattingBatchRequests(sheetMap?: Map<string, numbe
         fields: 'userEnteredFormat.numberFormat'
       }
     },
-    // Tab 06 (PERBANDINGAN_MARGIN): % Margin (Kolom N)
+    // Tab 06 (PERBANDINGAN_MARGIN): Presentasi (Kolom M)
     {
       repeatCell: {
         range: {
           sheetId: perbandinganMarginId,
-          startRowIndex: 1,
+          startRowIndex: 2,
+          endRowIndex: 5000,
+          startColumnIndex: 12,
+          endColumnIndex: 13
+        },
+        cell: {
+          userEnteredFormat: {
+            numberFormat: { type: 'PERCENT', pattern: '0.00%' }
+          }
+        },
+        fields: 'userEnteredFormat.numberFormat'
+      }
+    },
+    // Tab 06 (PERBANDINGAN_MARGIN): Margin Bersih (Kolom N)
+    {
+      repeatCell: {
+        range: {
+          sheetId: perbandinganMarginId,
+          startRowIndex: 2,
           endRowIndex: 5000,
           startColumnIndex: 13,
           endColumnIndex: 14
         },
         cell: {
           userEnteredFormat: {
-            numberFormat: { type: 'PERCENT', pattern: '0.00%' }
+            numberFormat: { type: 'CURRENCY', pattern: '"Rp"#,##0' }
           }
         },
         fields: 'userEnteredFormat.numberFormat'
@@ -474,14 +567,14 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
   const perbandinganMarginId = resolveSheetId(sheetMap, SHEET_NAMES.PERBANDINGAN_MARGIN, SHEET_IDS.PERBANDINGAN_MARGIN);
 
   return [
-    // 1. Hijau: HEMAT
+    // 1. Hijau: HEMAT (Kolom O, baris 0..5000)
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
+              startRowIndex: 0,
               endRowIndex: 5000,
               startColumnIndex: 14,
               endColumnIndex: 15
@@ -504,14 +597,14 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
         index: 0
       }
     },
-    // 2. Biru / Cyan: PAS
+    // 2. Biru / Cyan: PAS (Kolom O, baris 0..5000)
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
+              startRowIndex: 0,
               endRowIndex: 5000,
               startColumnIndex: 14,
               endColumnIndex: 15
@@ -534,14 +627,14 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
         index: 1
       }
     },
-    // 3. Merah: OVER BUDGET
+    // 3. Merah: OVER BUDGET (Kolom O, baris 0..5000)
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
+              startRowIndex: 0,
               endRowIndex: 5000,
               startColumnIndex: 14,
               endColumnIndex: 15
@@ -564,14 +657,14 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
         index: 2
       }
     },
-    // 4. Kuning: MENUNGGU INVOICE
+    // 4. Kuning: MENUNGGU INVOICE (Kolom O, baris 0..5000)
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
+              startRowIndex: 0,
               endRowIndex: 5000,
               startColumnIndex: 14,
               endColumnIndex: 15
@@ -594,14 +687,14 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
         index: 3
       }
     },
-    // 5. Oranye: BELUM LENGKAP
+    // 5. Oranye: BELUM LENGKAP (Kolom O, baris 0..5000)
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
+              startRowIndex: 0,
               endRowIndex: 5000,
               startColumnIndex: 14,
               endColumnIndex: 15
@@ -624,27 +717,28 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
         index: 4
       }
     },
-    // 6. % Margin = 0%: Teks Biru Tebal
+    // 6. Baris 1 Filter M1 (% Margin) & N1 (Margin Bersih): Hijau Surplus
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
-              endRowIndex: 5000,
-              startColumnIndex: 13,
+              startRowIndex: 0,
+              endRowIndex: 1,
+              startColumnIndex: 12,
               endColumnIndex: 14
             }
           ],
           booleanRule: {
             condition: {
-              type: 'NUMBER_EQ',
+              type: 'NUMBER_GREATER',
               values: [{ userEnteredValue: '0' }]
             },
             format: {
+              backgroundColor: hexToRgbColor('#DCFCE7'),
               textFormat: {
-                foregroundColor: hexToRgbColor('#0369A1'),
+                foregroundColor: hexToRgbColor('#166534'),
                 bold: true
               }
             }
@@ -653,27 +747,28 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
         index: 5
       }
     },
-    // 7. % Margin >= 15%: Teks Hijau Tebal
+    // 7. Baris 1 Filter M1 (% Margin) & N1 (Margin Bersih): Merah Defisit
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
-              endRowIndex: 5000,
-              startColumnIndex: 13,
+              startRowIndex: 0,
+              endRowIndex: 1,
+              startColumnIndex: 12,
               endColumnIndex: 14
             }
           ],
           booleanRule: {
             condition: {
-              type: 'NUMBER_GREATER_THAN_EQ',
-              values: [{ userEnteredValue: '0,15' }]
+              type: 'NUMBER_LESS',
+              values: [{ userEnteredValue: '0' }]
             },
             format: {
+              backgroundColor: hexToRgbColor('#FEE2E2'),
               textFormat: {
-                foregroundColor: hexToRgbColor('#166534'),
+                foregroundColor: hexToRgbColor('#991B1B'),
                 bold: true
               }
             }
@@ -682,72 +777,14 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
         index: 6
       }
     },
-    // 8. % Margin 5%..14.99%: Teks Amber/Cokelat Tebal
+    // 8. Presentasi (Kolom M) = 0%: Teks Biru Tebal (Baris 3..5000)
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
-              endRowIndex: 5000,
-              startColumnIndex: 13,
-              endColumnIndex: 14
-            }
-          ],
-          booleanRule: {
-            condition: {
-              type: 'NUMBER_BETWEEN',
-              values: [{ userEnteredValue: '0,05' }, { userEnteredValue: '0,1499' }]
-            },
-            format: {
-              textFormat: {
-                foregroundColor: hexToRgbColor('#B45309'),
-                bold: true
-              }
-            }
-          }
-        },
-        index: 7
-      }
-    },
-    // 9. % Margin < 5%: Teks Merah Tebal
-    {
-      addConditionalFormatRule: {
-        rule: {
-          ranges: [
-            {
-              sheetId: perbandinganMarginId,
-              startRowIndex: 1,
-              endRowIndex: 5000,
-              startColumnIndex: 13,
-              endColumnIndex: 14
-            }
-          ],
-          booleanRule: {
-            condition: {
-              type: 'NUMBER_LESS',
-              values: [{ userEnteredValue: '0,05' }]
-            },
-            format: {
-              textFormat: {
-                foregroundColor: hexToRgbColor('#DC2626'),
-                bold: true
-              }
-            }
-          }
-        },
-        index: 8
-      }
-    },
-    // 10. Margin Bersih (Rp) = 0: Teks Biru Tebal
-    {
-      addConditionalFormatRule: {
-        rule: {
-          ranges: [
-            {
-              sheetId: perbandinganMarginId,
-              startRowIndex: 1,
+              startRowIndex: 2,
               endRowIndex: 5000,
               startColumnIndex: 12,
               endColumnIndex: 13
@@ -766,17 +803,17 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
             }
           }
         },
-        index: 9
+        index: 7
       }
     },
-    // 11. Margin Bersih (Rp) > 0: Teks Hijau Tebal
+    // 9. Presentasi (Kolom M) > 0%: Teks Hijau Tebal (Baris 3..5000)
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
+              startRowIndex: 2,
               endRowIndex: 5000,
               startColumnIndex: 12,
               endColumnIndex: 13
@@ -795,17 +832,17 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
             }
           }
         },
-        index: 10
+        index: 8
       }
     },
-    // 12. Margin Bersih (Rp) < 0: Teks Merah Tebal
+    // 10. Presentasi (Kolom M) < 0%: Teks Merah Tebal (Baris 3..5000)
     {
       addConditionalFormatRule: {
         rule: {
           ranges: [
             {
               sheetId: perbandinganMarginId,
-              startRowIndex: 1,
+              startRowIndex: 2,
               endRowIndex: 5000,
               startColumnIndex: 12,
               endColumnIndex: 13
@@ -824,7 +861,94 @@ export function createConditionalFormattingBatchRequests(sheetMap?: Map<string, 
             }
           }
         },
+        index: 9
+      }
+    },
+    // 12. Margin Bersih (Rp) (Kolom N) = 0: Teks Biru Tebal (Baris 3..5000)
+    {
+      addConditionalFormatRule: {
+        rule: {
+          ranges: [
+            {
+              sheetId: perbandinganMarginId,
+              startRowIndex: 2,
+              endRowIndex: 5000,
+              startColumnIndex: 13,
+              endColumnIndex: 14
+            }
+          ],
+          booleanRule: {
+            condition: {
+              type: 'NUMBER_EQ',
+              values: [{ userEnteredValue: '0' }]
+            },
+            format: {
+              textFormat: {
+                foregroundColor: hexToRgbColor('#0369A1'),
+                bold: true
+              }
+            }
+          }
+        },
         index: 11
+      }
+    },
+    // 13. Margin Bersih (Rp) (Kolom N) > 0: Teks Hijau Tebal (Baris 3..5000)
+    {
+      addConditionalFormatRule: {
+        rule: {
+          ranges: [
+            {
+              sheetId: perbandinganMarginId,
+              startRowIndex: 2,
+              endRowIndex: 5000,
+              startColumnIndex: 13,
+              endColumnIndex: 14
+            }
+          ],
+          booleanRule: {
+            condition: {
+              type: 'NUMBER_GREATER',
+              values: [{ userEnteredValue: '0' }]
+            },
+            format: {
+              textFormat: {
+                foregroundColor: hexToRgbColor('#166534'),
+                bold: true
+              }
+            }
+          }
+        },
+        index: 12
+      }
+    },
+    // 14. Margin Bersih (Rp) (Kolom N) < 0: Teks Merah Tebal (Baris 3..5000)
+    {
+      addConditionalFormatRule: {
+        rule: {
+          ranges: [
+            {
+              sheetId: perbandinganMarginId,
+              startRowIndex: 2,
+              endRowIndex: 5000,
+              startColumnIndex: 13,
+              endColumnIndex: 14
+            }
+          ],
+          booleanRule: {
+            condition: {
+              type: 'NUMBER_LESS',
+              values: [{ userEnteredValue: '0' }]
+            },
+            format: {
+              textFormat: {
+                foregroundColor: hexToRgbColor('#DC2626'),
+                bold: true
+              }
+            }
+          }
+        },
+        index: 13
       }
     }
   ];
@@ -880,59 +1004,216 @@ export function createHeaderStylingBatchRequests(sheetMap?: Map<string, number>)
 
   for (const tw of tabWidths) {
     const colCount = tw.widths.length;
+    const isTab06 = tw.sheetId === resolveSheetId(sheetMap, SHEET_NAMES.PERBANDINGAN_MARGIN, SHEET_IDS.PERBANDINGAN_MARGIN);
 
-    // 1. Header Cell Styling (Navy, White Bold, Center, Middle)
-    requests.push({
-      repeatCell: {
-        range: {
-          sheetId: tw.sheetId,
-          startRowIndex: 0,
-          endRowIndex: 1,
-          startColumnIndex: 0,
-          endColumnIndex: colCount,
-        },
-        cell: {
-          userEnteredFormat: {
-            backgroundColor: navyBg,
-            textFormat: { foregroundColor: whiteTxt, bold: true, fontSize: 10, fontFamily: 'Arial' },
-            horizontalAlignment: 'CENTER',
-            verticalAlignment: 'MIDDLE',
+    if (isTab06) {
+      // 1a. Tab 06 Baris 1: Executive Filter & Subtotal Bar styling
+      // Banner A1:F1 (Slate Light #F1F5F9, Navy Bold Text)
+      requests.push({
+        repeatCell: {
+          range: {
+            sheetId: tw.sheetId,
+            startRowIndex: 0,
+            endRowIndex: 1,
+            startColumnIndex: 0,
+            endColumnIndex: 6,
           },
+          cell: {
+            userEnteredFormat: {
+              backgroundColor: hexToRgbColor('#F1F5F9'),
+              textFormat: { foregroundColor: navyBg, bold: true, fontSize: 10, fontFamily: 'Arial' },
+              horizontalAlignment: 'CENTER',
+              verticalAlignment: 'MIDDLE',
+            },
+          },
+          fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
         },
-        fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
-      },
-    });
+      });
 
-    // 2. Row 1 Height: 30px, Data Rows 2..5000 Height: 21px (Standard, not enlarged)
-    requests.push({
-      updateDimensionProperties: {
-        range: { sheetId: tw.sheetId, dimension: 'ROWS', startIndex: 0, endIndex: 1 },
-        properties: { pixelSize: 30 },
-        fields: 'pixelSize',
-      },
-    });
-    requests.push({
-      updateDimensionProperties: {
-        range: { sheetId: tw.sheetId, dimension: 'ROWS', startIndex: 1, endIndex: 5000 },
-        properties: { pixelSize: 21 },
-        fields: 'pixelSize',
-      },
-    });
+      // Merge A1:F1
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId: tw.sheetId,
+            startRowIndex: 0,
+            endRowIndex: 1,
+            startColumnIndex: 0,
+            endColumnIndex: 6,
+          },
+          mergeType: 'MERGE_ALL',
+        },
+      });
 
-    // 3. Basic Filter on Row 1 (except Master Data)
-    if (tw.sheetId !== masterDataId) {
+      // Merge G1:H1 for Dropdown PILIH PO
+      requests.push({
+        mergeCells: {
+          range: {
+            sheetId: tw.sheetId,
+            startRowIndex: 0,
+            endRowIndex: 1,
+            startColumnIndex: 6,
+            endColumnIndex: 8,
+          },
+          mergeType: 'MERGE_ALL',
+        },
+      });
+
+      // G1:H1: PILIH PO Dropdown (Soft Blue #E0F2FE, Blue Bold Text)
+      requests.push({
+        repeatCell: {
+          range: {
+            sheetId: tw.sheetId,
+            startRowIndex: 0,
+            endRowIndex: 1,
+            startColumnIndex: 6,
+            endColumnIndex: 8,
+          },
+          cell: {
+            userEnteredFormat: {
+              backgroundColor: hexToRgbColor('#E0F2FE'),
+              textFormat: { foregroundColor: hexToRgbColor('#0369A1'), bold: true, fontSize: 10, fontFamily: 'Arial' },
+              horizontalAlignment: 'CENTER',
+              verticalAlignment: 'MIDDLE',
+            },
+          },
+          fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
+        },
+      });
+
+      // I1..N1: Values / Formulas (White background, Navy Bold Text)
+      requests.push({
+        repeatCell: {
+          range: {
+            sheetId: tw.sheetId,
+            startRowIndex: 0,
+            endRowIndex: 1,
+            startColumnIndex: 8,
+            endColumnIndex: 14,
+          },
+          cell: {
+            userEnteredFormat: {
+              backgroundColor: hexToRgbColor('#FFFFFF'),
+              textFormat: { foregroundColor: navyBg, bold: true, fontSize: 10, fontFamily: 'Arial' },
+              horizontalAlignment: 'CENTER',
+              verticalAlignment: 'MIDDLE',
+            },
+          },
+          fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
+        },
+      });
+
+      // 1b. Tab 06 Baris 2: Header Cell Styling (Navy, White Bold, Center, Middle)
+      requests.push({
+        repeatCell: {
+          range: {
+            sheetId: tw.sheetId,
+            startRowIndex: 1,
+            endRowIndex: 2,
+            startColumnIndex: 0,
+            endColumnIndex: colCount,
+          },
+          cell: {
+            userEnteredFormat: {
+              backgroundColor: navyBg,
+              textFormat: { foregroundColor: whiteTxt, bold: true, fontSize: 10, fontFamily: 'Arial' },
+              horizontalAlignment: 'CENTER',
+              verticalAlignment: 'MIDDLE',
+            },
+          },
+          fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
+        },
+      });
+
+      // 2. Tab 06 Row Heights: Row 1 = 32px, Row 2 = 30px, Data Rows 3..5000 = 21px
+      requests.push({
+        updateDimensionProperties: {
+          range: { sheetId: tw.sheetId, dimension: 'ROWS', startIndex: 0, endIndex: 1 },
+          properties: { pixelSize: 32 },
+          fields: 'pixelSize',
+        },
+      });
+      requests.push({
+        updateDimensionProperties: {
+          range: { sheetId: tw.sheetId, dimension: 'ROWS', startIndex: 1, endIndex: 2 },
+          properties: { pixelSize: 30 },
+          fields: 'pixelSize',
+        },
+      });
+      requests.push({
+        updateDimensionProperties: {
+          range: { sheetId: tw.sheetId, dimension: 'ROWS', startIndex: 2, endIndex: 5000 },
+          properties: { pixelSize: 21 },
+          fields: 'pixelSize',
+        },
+      });
+
+      // 3. Tab 06 Basic Filter on Row 2 (the actual column headers)
       requests.push({
         setBasicFilter: {
           filter: {
             range: {
               sheetId: tw.sheetId,
-              startRowIndex: 0,
+              startRowIndex: 1,
               startColumnIndex: 0,
               endColumnIndex: colCount,
             },
           },
         },
       });
+    } else {
+      // 1. Standard Header Cell Styling (Navy, White Bold, Center, Middle)
+      requests.push({
+        repeatCell: {
+          range: {
+            sheetId: tw.sheetId,
+            startRowIndex: 0,
+            endRowIndex: 1,
+            startColumnIndex: 0,
+            endColumnIndex: colCount,
+          },
+          cell: {
+            userEnteredFormat: {
+              backgroundColor: navyBg,
+              textFormat: { foregroundColor: whiteTxt, bold: true, fontSize: 10, fontFamily: 'Arial' },
+              horizontalAlignment: 'CENTER',
+              verticalAlignment: 'MIDDLE',
+            },
+          },
+          fields: 'userEnteredFormat(backgroundColor,textFormat,horizontalAlignment,verticalAlignment)',
+        },
+      });
+
+      // 2. Row 1 Height: 30px, Data Rows 2..5000 Height: 21px
+      requests.push({
+        updateDimensionProperties: {
+          range: { sheetId: tw.sheetId, dimension: 'ROWS', startIndex: 0, endIndex: 1 },
+          properties: { pixelSize: 30 },
+          fields: 'pixelSize',
+        },
+      });
+      requests.push({
+        updateDimensionProperties: {
+          range: { sheetId: tw.sheetId, dimension: 'ROWS', startIndex: 1, endIndex: 5000 },
+          properties: { pixelSize: 21 },
+          fields: 'pixelSize',
+        },
+      });
+
+      // 3. Basic Filter on Row 1 (except Master Data)
+      if (tw.sheetId !== masterDataId) {
+        requests.push({
+          setBasicFilter: {
+            filter: {
+              range: {
+                sheetId: tw.sheetId,
+                startRowIndex: 0,
+                startColumnIndex: 0,
+                endColumnIndex: colCount,
+              },
+            },
+          },
+        });
+      }
     }
 
     // 4. Column Widths
@@ -987,12 +1268,13 @@ export function createBandingBatchRequests(
     if (existingBandedSheetIds.has(t.sheetId)) {
       continue; // Skip if this sheet already has a banded range to avoid Google API collision
     }
+    const isTab06 = t.sheetId === perbandinganMarginId;
     requests.push({
       addBanding: {
         bandedRange: {
           range: {
             sheetId: t.sheetId,
-            startRowIndex: 0,
+            startRowIndex: isTab06 ? 1 : 0,
             endRowIndex: t.endRow,
             startColumnIndex: 0,
             endColumnIndex: t.endCol,

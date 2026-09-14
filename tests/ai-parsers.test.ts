@@ -78,4 +78,26 @@ describe("AI Multimodal Parsers (Live Golden Schema Tests)", () => {
     expect(parsed.reply_text).toBe("Draf berhasil diekstrak!");
     expect(parsed.status).toBe("OK");
   });
+
+  it("should strip redundant prefixes like 'No.', 'Nomor:', 'PO:' from order_no", async () => {
+    const { cleanOrderNo } = await import("../src/core/document-parser/image.parser.js");
+
+    expect(cleanOrderNo("No. 53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("No.53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("No: 53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("No : 53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("no 53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("Nomor: 53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("Nomor 53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("No. PO: 53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("PO: 53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("PO 53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("53/11/09/26")).toBe("53/11/09/26");
+    expect(cleanOrderNo("PO-10/12/09/26")).toBe("10/12/09/26");
+    expect(cleanOrderNo("PO-02/30/08/26")).toBe("02/30/08/26");
+    expect(cleanOrderNo("PO-AUTO")).toBe("PO-AUTO");
+    expect(cleanOrderNo("")).toBe("");
+    expect(cleanOrderNo(null)).toBe("");
+    expect(cleanOrderNo(undefined)).toBe("");
+  });
 });

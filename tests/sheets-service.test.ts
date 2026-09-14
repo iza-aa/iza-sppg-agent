@@ -355,15 +355,23 @@ describe("Google Sheets 5-Tab Engine", () => {
         "Status",
       ]);
 
-      // Dashboard: 52 rows (including 20 activity log rows)
-      expect(values.valuesDashboard.length).toBe(52);
-      expect(values.valuesDashboard[30][1]).toBe("LOG AKTIVITAS BOT & OPERASIONAL TERAKHIR");
-      expect(values.valuesDashboard[31][1]).toBe("Waktu");
-      expect(values.valuesDashboard[31][2]).toBe("Pengguna");
-      expect(values.valuesDashboard[31][3]).toBe("Tipe");
-      expect(values.valuesDashboard[31][4]).toBe("Pesan Pengguna");
-      expect(values.valuesDashboard[31][7]).toBe("Aksi & Respon Sistem");
-      expect(values.valuesDashboard[31][10]).toBe("Status");
+      // Dashboard: 53 rows (including Master Table B9:K17, 10 recent transactions, 20 activity log rows)
+      expect(values.valuesDashboard.length).toBe(53);
+      expect(values.valuesDashboard[8][1]).toBe("EVALUASI ANGGARAN & REALISASI BELANJA GIZI BGN");
+      expect(values.valuesDashboard[9][1]).toBe("Kelompok Bahan Pangan");
+      expect(values.valuesDashboard[9][3]).toBe("Pagu Anggaran BGN");
+      expect(values.valuesDashboard[9][5]).toBe("Realisasi Belanja");
+      expect(values.valuesDashboard[9][7]).toBe("Penghematan (Rp)");
+      expect(values.valuesDashboard[9][9]).toBe("% Efisiensi");
+      expect(values.valuesDashboard[9][10]).toBe("Status");
+      expect(values.valuesDashboard[16][1]).toBe("TOTAL EVALUASI ANGGARAN & BELANJA");
+      expect(values.valuesDashboard[31][1]).toBe("LOG AKTIVITAS BOT & OPERASIONAL TERAKHIR");
+      expect(values.valuesDashboard[32][1]).toBe("Waktu");
+      expect(values.valuesDashboard[32][2]).toBe("Pengguna");
+      expect(values.valuesDashboard[32][3]).toBe("Tipe");
+      expect(values.valuesDashboard[32][4]).toBe("Pesan Pengguna");
+      expect(values.valuesDashboard[32][7]).toBe("Aksi & Respon Sistem");
+      expect(values.valuesDashboard[32][10]).toBe("Status");
     });
 
     it("should properly queue and flush bot activity log via BotActivityLoggerService", async () => {

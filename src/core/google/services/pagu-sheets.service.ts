@@ -8,6 +8,7 @@ import { SheetsClientProvider, parseCurrencyNumber } from "./sheets-client.provi
 import { MasterSyncService, MasterAuditLogEntry } from "./master-sync.service.js";
 import { getWibTimestamp, getWibShortTimestamp, formatWibDisplay } from "../../utils/date-time.js";
 import { formatRupiah } from "../../telegram/formatter.js";
+import { cleanOrderNo } from "../../document-parser/image.parser.js";
 
 export interface PaguOrderSummary {
   orderNo: string;
@@ -95,6 +96,8 @@ export class PaguSheetsService {
   ): Promise<void> {
     await this.ensure5TabStructure(spreadsheetId);
     const client = await this.getClient();
+
+    order.order_no = cleanOrderNo(order.order_no);
 
     const unitCode = this.getUnitCodeFromSpreadsheetId(spreadsheetId);
 
@@ -194,7 +197,7 @@ export class PaguSheetsService {
       })
       .catch(() => ({ data: { values: null } }));
     const rekapExistingCount = (rekapColA.data?.values || []).length;
-    const rekapStartRow = Math.max(rekapExistingCount + 1, 2);
+    const rekapStartRow = Math.max(rekapExistingCount + 1, 3);
 
     const rekapRows = order.items.map((item, idx) => {
       const r = rekapStartRow + idx;
@@ -207,12 +210,13 @@ export class PaguSheetsService {
         item.item_name,                                           // F: Uraian Bahan
         item.qty,                                                 // G: Kuantitas
         item.unit,                                                // H: Satuan
-        item.price,                                               // I: Harga Pagu
-        `=IF(OR(G${r}=""; I${r}=""); ""; G${r} * I${r})`,         // J: Total Pagu
+        item.price,                                               // I: Harga Pendapatan
+        `=IF(OR(G${r}=""; I${r}=""); ""; G${r} * I${r})`,         // J: Total Pendapatan
         "",                                                       // K: Harga Invoice
         "",                                                       // L: Total Realisasi
-        `=IF(L${r}=""; ""; J${r}-L${r})`,                         // M: Margin Bersih (Rp)
-        `=IF(L${r}=""; "🟡 MENUNGGU INVOICE"; IF(M${r}>0; "🟢 HEMAT"; IF(M${r}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`, // N: Status
+        `=IF(OR(I${r}=""; K${r}=""); ""; (I${r}-K${r})/I${r})`,   // M: Presentasi
+        `=IF(L${r}=""; ""; J${r}-L${r})`,                         // N: Margin Bersih (Rp)
+        `=IF(L${r}=""; "🟡 MENUNGGU INVOICE"; IF(N${r}>0; "🟢 HEMAT"; IF(N${r}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`, // O: Status
       ];
     });
 
@@ -970,15 +974,16 @@ export class PaguSheetsService {
                 `=IF(OR(G${targetRekapRowIdx}=""; I${targetRekapRowIdx}=""); ""; G${targetRekapRowIdx} * I${targetRekapRowIdx})`,
                 "",
                 "",
+                `=IF(OR(I${targetRekapRowIdx}=""; K${targetRekapRowIdx}=""); ""; (I${targetRekapRowIdx}-K${targetRekapRowIdx})/I${targetRekapRowIdx})`,
                 `=IF(L${targetRekapRowIdx}=""; ""; J${targetRekapRowIdx}-L${targetRekapRowIdx})`,
-                `=IF(L${targetRekapRowIdx}=""; "🟡 MENUNGGU INVOICE"; IF(M${targetRekapRowIdx}>0; "🟢 HEMAT"; IF(M${targetRekapRowIdx}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
+                `=IF(L${targetRekapRowIdx}=""; "🟡 MENUNGGU INVOICE"; IF(N${targetRekapRowIdx}>0; "🟢 HEMAT"; IF(N${targetRekapRowIdx}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
               ],
             ],
           },
         });
       } else {
         const fallbackRekapCount = rekapRows.length;
-        targetRekapRowIdx = Math.max(fallbackRekapCount + 1, 2);
+        targetRekapRowIdx = Math.max(fallbackRekapCount + 1, 3);
         const rekapRow = [
           cleanOrderNo,
           transactionId,
@@ -992,8 +997,9 @@ export class PaguSheetsService {
           `=IF(OR(G${targetRekapRowIdx}=""; I${targetRekapRowIdx}=""); ""; G${targetRekapRowIdx} * I${targetRekapRowIdx})`,
           "",
           "",
+          `=IF(OR(I${targetRekapRowIdx}=""; K${targetRekapRowIdx}=""); ""; (I${targetRekapRowIdx}-K${targetRekapRowIdx})/I${targetRekapRowIdx})`,
           `=IF(L${targetRekapRowIdx}=""; ""; J${targetRekapRowIdx}-L${targetRekapRowIdx})`,
-          `=IF(L${targetRekapRowIdx}=""; "🟡 MENUNGGU INVOICE"; IF(M${targetRekapRowIdx}>0; "🟢 HEMAT"; IF(M${targetRekapRowIdx}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
+          `=IF(L${targetRekapRowIdx}=""; "🟡 MENUNGGU INVOICE"; IF(N${targetRekapRowIdx}>0; "🟢 HEMAT"; IF(N${targetRekapRowIdx}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
         ];
         await this.appendRowsSafely(spreadsheetId, SHEET_NAMES.PERBANDINGAN_MARGIN, [rekapRow]);
       }

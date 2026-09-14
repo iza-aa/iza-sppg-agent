@@ -195,7 +195,7 @@ export class ExpenseSheetsService {
       // 3. Read Tab 06 (Perbandingan Margin) to see if item-level realizations already exist
       const tab06Res = await client.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A2:O`,
+        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:O`,
       }).catch(() => ({ data: { values: null } }));
       const tab06Rows = tab06Res.data.values || [];
 
@@ -981,13 +981,14 @@ export class ExpenseSheetsService {
           0,
           item.price,
           itemTotal,
+          `=IF(OR(I${targetRow}=""; K${targetRow}=""); ""; (I${targetRow}-K${targetRow})/I${targetRow})`,
           `=IF(L${targetRow}=""; ""; J${targetRow}-L${targetRow})`,
           "🔴 NON-PAGU",
         ];
 
         await client.spreadsheets.values.update({
           spreadsheetId,
-          range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A${targetRow}:N${targetRow}`,
+          range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A${targetRow}:O${targetRow}`,
           valueInputOption: "USER_ENTERED",
           requestBody: { values: [newRow] },
         });
@@ -1006,6 +1007,7 @@ export class ExpenseSheetsService {
           0,
           item.price,
           itemTotal,
+          `=IF(OR(I${targetRow}=""; K${targetRow}=""); ""; (I${targetRow}-K${targetRow})/I${targetRow})`,
           `=IF(L${targetRow}=""; ""; J${targetRow}-L${targetRow})`,
           "🔴 NON-PAGU",
         ];
@@ -1014,8 +1016,8 @@ export class ExpenseSheetsService {
       return;
     }
 
-    // Normal In-Pagu reconciliation
-    for (let rIdx = 1; rIdx < rekapRows.length; rIdx++) {
+    // Normal In-Pagu reconciliation (start from rIdx = 2 because rows 1 & 2 are headers/filter)
+    for (let rIdx = 2; rIdx < rekapRows.length; rIdx++) {
       const row = rekapRows[rIdx];
       const rowSppgRef = String(row[0] || "").trim();
       const isNewLayout = row.length >= 14 || (row[1] && String(row[1]).startsWith("SPPG"));
@@ -1028,7 +1030,7 @@ export class ExpenseSheetsService {
         const actualRow = rIdx + 1; // 1-based
         const targetQty = parseCurrencyNumber(isNewLayout ? row[6] : row[4]);
         const prevRealisasi = parseCurrencyNumber(isNewLayout ? row[11] : row[9]);
-        const statusStr = String((isNewLayout ? row[13] : row[12]) || "").trim();
+        const statusStr = String((isNewLayout ? (row[14] || row[13]) : row[12]) || "").trim();
         const invoicePriceCol = isNewLayout ? row[10] : row[8];
 
         let prevFulfilledQty = 0;
@@ -1052,24 +1054,28 @@ export class ExpenseSheetsService {
             });
           }
 
+          batchUpdates.push({
+            range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!K${actualRow}:L${actualRow}`,
+            values: [[item.price, newAccumulatedRealisasi]],
+          });
+          batchUpdates.push({
+            range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!M${actualRow}:N${actualRow}`,
+            values: [[
+              `=IF(OR(I${actualRow}=""; K${actualRow}=""); ""; (I${actualRow}-K${actualRow})/I${actualRow})`,
+              `=IF(L${actualRow}=""; ""; J${actualRow}-L${actualRow})`,
+            ]],
+          });
+
           if (targetQty > 0 && newAccumulatedQty < targetQty) {
             const statusText = `🟠 BELUM LENGKAP (${newAccumulatedQty}/${targetQty} ${unit})`;
             batchUpdates.push({
-              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!K${actualRow}:L${actualRow}`,
-              values: [[item.price, newAccumulatedRealisasi]],
-            });
-            batchUpdates.push({
-              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!N${actualRow}`,
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${actualRow}`,
               values: [[statusText]],
             });
           } else {
-            const formulaStatus = `=IF(M${actualRow}>0; "🟢 HEMAT"; IF(M${actualRow}=0; "🟢 PAS"; "🔴 OVER BUDGET"))`;
+            const formulaStatus = `=IF(N${actualRow}>0; "🟢 HEMAT"; IF(N${actualRow}=0; "🟢 PAS"; "🔴 OVER BUDGET"))`;
             batchUpdates.push({
-              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!K${actualRow}:L${actualRow}`,
-              values: [[item.price, newAccumulatedRealisasi]],
-            });
-            batchUpdates.push({
-              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!N${actualRow}`,
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${actualRow}`,
               values: [[formulaStatus]],
             });
           }
@@ -1816,12 +1822,12 @@ export class ExpenseSheetsService {
 
     // A. If Non-Pagu: Delete the row from Tab 06 using deleteDimension
     if (deletedItem.isNonPagu || deletedItem.notes.toUpperCase().includes("NON-PAGU")) {
-      for (let r = 1; r < rekapRows.length; r++) {
+      for (let r = 2; r < rekapRows.length; r++) {
         const row = rekapRows[r];
         const rowRef = String(row[0] || "").trim();
         const isNew = row.length >= 14 || (row[1] && String(row[1]).startsWith("SPPG"));
         const rowName = String((isNew ? row[5] : row[3]) || "").toLowerCase().trim();
-        const rowStatus = String((isNew ? row[13] : row[12]) || "").trim();
+        const rowStatus = String((isNew ? (row[14] || row[13]) : row[12]) || "").trim();
 
         const isRefMatch = cleanRefNo === "-" || !rowRef || rowRef.toLowerCase() === cleanRefNo.toLowerCase();
         const isNameMatch =
@@ -1855,7 +1861,7 @@ export class ExpenseSheetsService {
     }
 
     // B. If Normal In-Pagu Item: Deduct realization and restore status
-    for (let rIdx = 1; rIdx < rekapRows.length; rIdx++) {
+    for (let rIdx = 2; rIdx < rekapRows.length; rIdx++) {
       const row = rekapRows[rIdx];
       const rowSppgRef = String(row[0] || "").trim();
       const isNewLayout = row.length >= 14 || (row[1] && String(row[1]).startsWith("SPPG"));
@@ -1868,7 +1874,7 @@ export class ExpenseSheetsService {
         const actualRow = rIdx + 1; // 1-based
         const targetQty = parseCurrencyNumber(isNewLayout ? row[6] : row[4]);
         const prevRealisasi = parseCurrencyNumber(isNewLayout ? row[11] : row[9]);
-        const statusStr = String((isNewLayout ? row[13] : row[12]) || "").trim();
+        const statusStr = String((isNewLayout ? (row[14] || row[13]) : row[12]) || "").trim();
         const invoicePriceCol = isNewLayout ? row[10] : row[8];
 
         let prevFulfilledQty = 0;
@@ -1895,7 +1901,7 @@ export class ExpenseSheetsService {
               values: [["", ""]],
             });
             batchUpdates.push({
-              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!N${actualRow}`,
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${actualRow}`,
               values: [["🟡 MENUNGGU INVOICE"]],
             });
           } else if (targetQty > 0 && newAccumulatedQty < targetQty) {
@@ -1905,17 +1911,17 @@ export class ExpenseSheetsService {
               values: [[deletedItem.price, newAccumulatedRealisasi]],
             });
             batchUpdates.push({
-              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!N${actualRow}`,
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${actualRow}`,
               values: [[statusText]],
             });
           } else {
-            const formulaStatus = `=IF(M${actualRow}>0; "🟢 HEMAT"; IF(M${actualRow}=0; "🟢 PAS"; "🔴 OVER BUDGET"))`;
+            const formulaStatus = `=IF(N${actualRow}>0; "🟢 HEMAT"; IF(N${actualRow}=0; "🟢 PAS"; "🔴 OVER BUDGET"))`;
             batchUpdates.push({
               range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!K${actualRow}:L${actualRow}`,
               values: [[deletedItem.price, newAccumulatedRealisasi]],
             });
             batchUpdates.push({
-              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!N${actualRow}`,
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${actualRow}`,
               values: [[formulaStatus]],
             });
           }
@@ -2419,7 +2425,7 @@ export class ExpenseSheetsService {
     // 7. Reconcile Tab 06 (06_MARGIN)
     const tab06Res = await client.spreadsheets.values.get({
       spreadsheetId,
-      range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A2:O`,
+      range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:O`,
     });
     const tab06Rows = tab06Res.data.values || [];
     const tab06BatchUpdates: { range: string; values: any[][] }[] = [];
@@ -2443,7 +2449,7 @@ export class ExpenseSheetsService {
 
       // Pass 1: Prioritize EXACT match within the target orderNo on unassigned rows
       for (let r = 0; r < tab06Rows.length; r++) {
-        const rowNum = r + 2;
+        const rowNum = r + 3;
         if (matchedTab06Rows.has(rowNum)) continue;
 
         const row = tab06Rows[r];
@@ -2460,7 +2466,7 @@ export class ExpenseSheetsService {
       // Pass 2: Fallback to fuzzy substring match on unassigned rows
       if (matchingRowIdx < 0) {
         for (let r = 0; r < tab06Rows.length; r++) {
-          const rowNum = r + 2;
+          const rowNum = r + 3;
           if (matchedTab06Rows.has(rowNum)) continue;
 
           const row = tab06Rows[r];
@@ -2488,7 +2494,7 @@ export class ExpenseSheetsService {
 
       if (matchingRowIdx > 0) {
         const r = matchingRowIdx;
-        const rowInTab06 = tab06Rows[matchingRowIdx - 2];
+        const rowInTab06 = tab06Rows[matchingRowIdx - 3];
         const isNew = rowInTab06 ? (rowInTab06.length >= 14 || (rowInTab06[1] && String(rowInTab06[1]).startsWith("SPPG"))) : true;
         const existingPaguPrice = rowInTab06 ? parseCurrencyNumber(isNew ? rowInTab06[8] : rowInTab06[6]) : 0;
         const targetQty = rowInTab06 ? parseCurrencyNumber(isNew ? rowInTab06[6] : rowInTab06[4]) : 0;
@@ -2498,7 +2504,7 @@ export class ExpenseSheetsService {
         const invoicePriceCol = isNew ? rowInTab06?.[10] : rowInTab06?.[8];
 
         // Check previous fulfilled qty
-        const statusStr = rowInTab06 ? String((isNew ? rowInTab06[13] : rowInTab06[12]) || "").trim() : "";
+        const statusStr = rowInTab06 ? String((isNew ? (rowInTab06[14] || rowInTab06[13]) : rowInTab06[12]) || "").trim() : "";
         let prevFulfilledQty = 0;
         const belumMatch = statusStr.match(/BELUM LENGKAP \((\d+(?:\.\d+)?)\//i);
         if (belumMatch) {
@@ -2519,7 +2525,7 @@ export class ExpenseSheetsService {
           if (targetQty > 0 && newAccumulatedQty < targetQty && existingPaguPrice > 0) {
             statusFormulaOrText = `🟠 BELUM LENGKAP (${newAccumulatedQty}/${targetQty} ${unit})`;
           } else {
-            statusFormulaOrText = `=IF(M${r}>0; "🟢 HEMAT"; IF(M${r}=0; "🟢 PAS"; "🔴 OVER BUDGET"))`;
+            statusFormulaOrText = `=IF(N${r}>0; "🟢 HEMAT"; IF(N${r}=0; "🟢 PAS"; "🔴 OVER BUDGET"))`;
           }
 
           tab06BatchUpdates.push({
@@ -2528,13 +2534,14 @@ export class ExpenseSheetsService {
           });
 
           tab06BatchUpdates.push({
-            range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!I${r}:N${r}`,
+            range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!I${r}:O${r}`,
             values: [
               [
                 finalPaguPrice,
                 `=IF(OR(G${r}=""; I${r}=""); ""; G${r} * I${r})`,
                 it.price,
                 newAccumulatedRealisasi,
+                `=IF(OR(I${r}=""; K${r}=""); ""; (I${r}-K${r})/I${r})`,
                 `=IF(L${r}=""; ""; J${r}-L${r})`,
                 statusFormulaOrText,
               ],
@@ -2584,7 +2591,7 @@ export class ExpenseSheetsService {
       } else if (standaloneRowIdx > 0) {
         const r = standaloneRowIdx;
         tab06BatchUpdates.push({
-          range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A${r}:N${r}`,
+          range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A${r}:O${r}`,
           values: [
             [
               orderNo,
@@ -2599,13 +2606,14 @@ export class ExpenseSheetsService {
               `=IF(OR(G${r}=""; I${r}=""); ""; G${r} * I${r})`,
               it.price,
               it.total,
+              `=IF(OR(I${r}=""; K${r}=""); ""; (I${r}-K${r})/I${r})`,
               `=IF(L${r}=""; ""; J${r}-L${r})`,
-              `=IF(L${r}=""; "🟡 MENUNGGU INVOICE"; IF(M${r}>0; "🟢 HEMAT"; IF(M${r}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
+              `=IF(L${r}=""; "🟡 MENUNGGU INVOICE"; IF(N${r}>0; "🟢 HEMAT"; IF(N${r}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
             ],
           ],
         });
       } else {
-        const targetRow = tab06Rows.length + 2;
+        const targetRow = tab06Rows.length + 3;
         const dateStr = new Date().toISOString().slice(0, 10);
         const newRow = [
           orderNo,
@@ -2620,8 +2628,9 @@ export class ExpenseSheetsService {
           `=IF(OR(G${targetRow}=""; I${targetRow}=""); ""; G${targetRow} * I${targetRow})`,
           it.price,
           it.total,
+          `=IF(OR(I${targetRow}=""; K${targetRow}=""); ""; (I${targetRow}-K${targetRow})/I${targetRow})`,
           `=IF(L${targetRow}=""; ""; J${targetRow}-L${targetRow})`,
-          `=IF(L${targetRow}=""; "🟡 MENUNGGU INVOICE"; IF(M${targetRow}>0; "🟢 HEMAT"; IF(M${targetRow}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
+          `=IF(L${targetRow}=""; "🟡 MENUNGGU INVOICE"; IF(N${targetRow}>0; "🟢 HEMAT"; IF(N${targetRow}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
         ];
         await this.appendRowsSafely(spreadsheetId, SHEET_NAMES.PERBANDINGAN_MARGIN, [newRow]);
       }

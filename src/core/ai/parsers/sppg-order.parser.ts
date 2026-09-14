@@ -1,5 +1,6 @@
 import { geminiKeyManager } from "../gemini-client.js";
 import { SppgOrder, SppgOrderSchema } from "../schemas/sppg-order.schema.js";
+import { cleanOrderNo } from "../../document-parser/image.parser.js";
 import { logger } from "../../utils/logger.js";
 
 const SPPG_ORDER_SYSTEM_PROMPT = `
@@ -91,6 +92,7 @@ export async function parseSppgOrderFromImage(
     if (!parsed.arrival_date || !/^\d{4}-\d{2}-\d{2}$/.test(parsed.arrival_date)) {
       parsed.arrival_date = parsed.order_date;
     }
+    parsed.order_no = cleanOrderNo(parsed.order_no);
     if (!parsed.order_no || parsed.order_no === "PO-AUTO") {
       parsed.order_no = `PO-${todayStr.replace(/-/g, "")}-${Date.now().toString().slice(-4)}`;
     }
