@@ -189,4 +189,14 @@ describe("MetaAgent Fast-Path & Heuristic Intent Classifier", () => {
     const res3 = await metaAgent.classifyAndRoute("ganti pagu ke ii001");
     expect(res3.type).not.toBe("DETAIL_TRANSACTION");
   });
+
+  it("should classify member/staf management inquiries as MANAGE_MEMBERS", async () => {
+    expect(await metaAgent.classifyAndRoute("anggota")).toEqual({ type: "MANAGE_MEMBERS" });
+    expect(await metaAgent.classifyAndRoute("staf")).toEqual({ type: "MANAGE_MEMBERS" });
+    expect(await metaAgent.classifyAndRoute("member")).toEqual({ type: "MANAGE_MEMBERS" });
+    expect(await metaAgent.classifyAndRoute("daftar anggota")).toEqual({ type: "MANAGE_MEMBERS" });
+    expect(await metaAgent.classifyAndRoute("kelola staf")).toEqual({ type: "MANAGE_MEMBERS" });
+    expect(await metaAgent.classifyAndRoute("hapus anggota")).toEqual({ type: "MANAGE_MEMBERS" });
+    expect(await metaAgent.classifyAndRoute("cabut akses")).toEqual({ type: "MANAGE_MEMBERS" });
+  });
 });

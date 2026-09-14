@@ -347,8 +347,20 @@ export function registerCommonHandlers(bCtx: BotContext) {
     await handleInviteCommand(bCtx, ctx, args[0], args[1]);
   });
 
-  // /hapusanggota | /cabutakses
-  for (const cmd of ["hapusanggota", "cabutakses", "revokemember"]) {
+  // /hapusanggota | /cabutakses | /anggota | /staf | /member | /daftaranggota | /kelolaanggota
+  for (const cmd of [
+    "hapusanggota",
+    "cabutakses",
+    "revokemember",
+    "anggota",
+    "staf",
+    "staff",
+    "member",
+    "daftaranggota",
+    "daftarstaf",
+    "kelolaanggota",
+    "kelolastaf",
+  ]) {
     bCtx.bot.command(cmd, async (ctx) => {
       await handleRevokeMemberCommand(bCtx, ctx);
     });
