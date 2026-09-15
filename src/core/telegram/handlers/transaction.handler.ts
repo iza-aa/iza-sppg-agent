@@ -16,6 +16,8 @@ import {
   buildTransactionHistoryPickerKeyboard,
   buildExpenseItemListKeyboard,
   buildExpenseItemActionKeyboard,
+  buildTransactionEditMenuKeyboard,
+  buildPaymentMethodKeyboard,
 } from "../keyboards.js";
 
 export async function sendRecentTransactions(
@@ -75,6 +77,75 @@ export async function sendTransactionDetail(bCtx: BotContext, ctx: Context, tran
       parse_mode: "HTML",
       reply_markup: buildTransactionDetailKeyboard(detail.id, sheetUrl, isExpense),
     });
+  });
+}
+
+export async function sendTransactionEditMenu(
+  bCtx: BotContext,
+  ctx: Context,
+  transactionId: string
+) {
+  if (await bCtx.isCallerMember(ctx.from?.id)) {
+    return bCtx.notifyMemberRestricted(ctx, "pengubahan transaksi Google Sheets");
+  }
+
+  const detail = await googleSheetsService.getTransactionDetail(bCtx.unitConfig.spreadsheetId, transactionId);
+  const cleanId = detail.found ? detail.id : transactionId;
+  const isExpense = detail.type === "expense" || /^(?:SPPG\d*[-_])?E[A-Z]\d+/i.test(cleanId);
+
+  const lines = [
+    `<b>PILIH DATA YANG INGIN DIUBAH</b>`,
+    `ID Transaksi: <code>${escapeHtml(cleanId)}</code>`,
+  ];
+  if (detail.supplierOrUnit && detail.supplierOrUnit !== "-") {
+    lines.push(`• Rekanan / Toko: <b>${escapeHtml(detail.supplierOrUnit)}</b>`);
+  }
+  if (detail.amount) {
+    lines.push(`• Total Saat Ini: <b>${formatRupiah(detail.amount)}</b>`);
+  }
+  lines.push(`------------------------------------------`);
+  lines.push(`Silakan pilih bagian transaksi yang ingin Anda ubah:`);
+
+  return await ctx.reply(lines.join("\n"), {
+    parse_mode: "HTML",
+    reply_markup: buildTransactionEditMenuKeyboard(cleanId, isExpense),
+  });
+}
+
+export async function sendExpenseItemsList(
+  bCtx: BotContext,
+  ctx: Context,
+  expenseId: string,
+  page = 0
+) {
+  if (await bCtx.isCallerMember(ctx.from?.id)) {
+    return bCtx.notifyMemberRestricted(ctx, "rincian bahan transaksi Google Sheets");
+  }
+
+  const items = await googleSheetsService.getExpenseItems(bCtx.unitConfig.spreadsheetId, expenseId);
+  if (!items || items.length === 0) {
+    await ctx.reply(
+      `Tidak ada rincian bahan belanja yang tercatat di Tab 05 untuk nota <code>${escapeHtml(expenseId)}</code>.`,
+      {
+        parse_mode: "HTML",
+        reply_markup: new InlineKeyboard().text("Kembali ke Detail Nota", `v:trx:view:${expenseId}`),
+      }
+    );
+    return;
+  }
+
+  const totalAll = items.reduce((sum, i) => sum + (i.total || 0), 0);
+  const headerLines = [
+    `<b>DAFTAR BAHAN BELANJA (Tab 05)</b>`,
+    `Nota: <code>${escapeHtml(expenseId)}</code> (${items.length} Komoditas)`,
+    `Total Belanja: <b>${formatRupiah(totalAll)}</b>`,
+    `------------------------------------------`,
+    `Pilih salah satu bahan di bawah untuk mengubah rinciannya (Nama, Toko, Qty, atau Harga):`,
+  ];
+
+  await ctx.reply(headerLines.join("\n"), {
+    parse_mode: "HTML",
+    reply_markup: buildExpenseItemListKeyboard(expenseId, items, page),
   });
 }
 
@@ -147,8 +218,8 @@ export function registerTransactionHandlers(bCtx: BotContext) {
     await sendTransactionDetail(bCtx, ctx, trxId);
   });
 
-  // [📋 Daftar Rincian Bahan Transaksi Pengeluaran (Tab 05)]
-  bCtx.bot.callbackQuery(/^v:exp_items:(.+)$/, async (ctx) => {
+  // [Daftar Rincian Bahan Transaksi Pengeluaran (Tab 05)]
+  bCtx.bot.callbackQuery(/^v:exp_items:(.+?)(?::(\d+))?$/, async (ctx) => {
     if (await bCtx.isCallerMember(ctx.from?.id)) {
       return ctx.answerCallbackQuery({
         text: "⛔ Akses Ditolak: Rincian transaksi hanya dapat diakses oleh Admin.",
@@ -156,16 +227,17 @@ export function registerTransactionHandlers(bCtx: BotContext) {
       });
     }
     const expenseId = ctx.match[1];
+    const page = ctx.match[2] ? parseInt(ctx.match[2], 10) : 0;
     await ctx.answerCallbackQuery({ text: "Memuat rincian bahan..." });
 
     const items = await googleSheetsService.getExpenseItems(bCtx.unitConfig.spreadsheetId, expenseId);
     if (!items || items.length === 0) {
       await safeEditMessageText(
         ctx,
-        `⚠️ Tidak ada rincian bahan belanja yang tercatat di Tab 05 untuk nota <code>${escapeHtml(expenseId)}</code>.`,
+        `Tidak ada rincian bahan belanja yang tercatat di Tab 05 untuk nota <code>${escapeHtml(expenseId)}</code>.`,
         {
           parse_mode: "HTML",
-          reply_markup: new InlineKeyboard().text("🔙 Kembali ke Detail Nota", `v:trx:view:${expenseId}`),
+          reply_markup: new InlineKeyboard().text("Kembali ke Detail Nota", `v:trx:view:${expenseId}`),
         }
       );
       return;
@@ -173,7 +245,7 @@ export function registerTransactionHandlers(bCtx: BotContext) {
 
     const totalAll = items.reduce((sum, i) => sum + (i.total || 0), 0);
     const headerLines = [
-      `📋 <b>DAFTAR BAHAN BELANJA (Tab 05)</b>`,
+      `<b>DAFTAR BAHAN BELANJA (Tab 05)</b>`,
       `Nota: <code>${escapeHtml(expenseId)}</code> (${items.length} Komoditas)`,
       `Total Belanja: <b>${formatRupiah(totalAll)}</b>`,
       `------------------------------------------`,
@@ -182,11 +254,11 @@ export function registerTransactionHandlers(bCtx: BotContext) {
 
     await safeEditMessageText(ctx, headerLines.join("\n"), {
       parse_mode: "HTML",
-      reply_markup: buildExpenseItemListKeyboard(expenseId, items),
+      reply_markup: buildExpenseItemListKeyboard(expenseId, items, page),
     });
   });
 
-  // [🔍 Kartu Detail Bahan Belanja (Tab 05)]
+  // [Kartu Detail Bahan Belanja (Tab 05)]
   bCtx.bot.callbackQuery(/^v:exp_it:(.+):(\d+)$/, async (ctx) => {
     if (await bCtx.isCallerMember(ctx.from?.id)) {
       return ctx.answerCallbackQuery({
@@ -205,7 +277,7 @@ export function registerTransactionHandlers(bCtx: BotContext) {
     }
 
     const detailText = [
-      `📦 <b>RINCIAN BAHAN BELANJA (Tab 05)</b>`,
+      `<b>RINCIAN BAHAN BELANJA (Tab 05)</b>`,
       `Nota: <code>${escapeHtml(item.expenseId || expenseId)}</code> (Baris ${rowIndex})`,
       `------------------------------------------`,
       `• <b>Uraian Bahan:</b> <b>${escapeHtml(item.itemName)}</b>`,
@@ -759,6 +831,120 @@ export function registerTransactionHandlers(bCtx: BotContext) {
       ctx,
       `❌ <i>Penghapusan bahan pagu dibatalkan. Data pagu di Google Sheets tetap aman.</i>`,
       { parse_mode: "HTML" }
+    );
+  });
+
+  // [Pilih Field Edit Transaksi]
+  bCtx.bot.callbackQuery(/^v:trx:editmenu:(.+)$/, async (ctx) => {
+    if (await bCtx.isCallerMember(ctx.from?.id)) {
+      return ctx.answerCallbackQuery({
+        text: "⛔ Akses Ditolak: Pengubahan transaksi di Google Sheets hanya dapat dilakukan oleh Admin.",
+        show_alert: true,
+      });
+    }
+    const trxId = ctx.match[1];
+    await ctx.answerCallbackQuery();
+
+    const detail = await googleSheetsService.getTransactionDetail(bCtx.unitConfig.spreadsheetId, trxId);
+    const cleanId = detail.found ? detail.id : trxId;
+    const isExpense = detail.type === "expense" || /^(?:SPPG\d*[-_])?E[A-Z]\d+/i.test(cleanId);
+
+    const lines = [
+      `<b>PILIH DATA YANG INGIN DIUBAH</b>`,
+      `ID Transaksi: <code>${escapeHtml(cleanId)}</code>`,
+    ];
+    if (detail.supplierOrUnit && detail.supplierOrUnit !== "-") {
+      lines.push(`• Rekanan / Toko: <b>${escapeHtml(detail.supplierOrUnit)}</b>`);
+    }
+    if (detail.amount) {
+      lines.push(`• Total Saat Ini: <b>${formatRupiah(detail.amount)}</b>`);
+    }
+    lines.push(`------------------------------------------`);
+    lines.push(`Silakan pilih bagian transaksi yang ingin Anda ubah:`);
+
+    await safeEditMessageText(ctx, lines.join("\n"), {
+      parse_mode: "HTML",
+      reply_markup: buildTransactionEditMenuKeyboard(cleanId, isExpense),
+    });
+  });
+
+  // [Ubah Nama Supplier / Toko]
+  bCtx.bot.callbackQuery(/^v:trx:editsupp:(.+)$/, async (ctx) => {
+    if (await bCtx.isCallerMember(ctx.from?.id)) {
+      return ctx.answerCallbackQuery({
+        text: "⛔ Akses Ditolak: Pengubahan transaksi di Google Sheets hanya dapat dilakukan oleh Admin.",
+        show_alert: true,
+      });
+    }
+    const trxId = ctx.match[1];
+    const state = bCtx.getState(ctx.from.id);
+    state.editingTransactionSupplier = trxId;
+    await ctx.answerCallbackQuery();
+    const prompt = await ctx.reply(
+      `Ketik <b>nama toko / supplier baru</b> untuk transaksi <code>${escapeHtml(trxId)}</code>:`,
+      {
+        parse_mode: "HTML",
+        reply_markup: new InlineKeyboard().text("Batal", `v:trx:editmenu:${trxId}`),
+      }
+    );
+    state.promptMsgId = prompt.message_id;
+  });
+
+  // [Pilih Metode Pembayaran]
+  bCtx.bot.callbackQuery(/^v:trx:editmet:(.+)$/, async (ctx) => {
+    if (await bCtx.isCallerMember(ctx.from?.id)) {
+      return ctx.answerCallbackQuery({
+        text: "⛔ Akses Ditolak: Pengubahan transaksi di Google Sheets hanya dapat dilakukan oleh Admin.",
+        show_alert: true,
+      });
+    }
+    const trxId = ctx.match[1];
+    await ctx.answerCallbackQuery();
+    await safeEditMessageText(
+      ctx,
+      `<b>PILIH METODE PEMBAYARAN</b>\nTransaksi: <code>${escapeHtml(trxId)}</code>\n\nSilakan pilih metode pembayaran yang sesuai:`,
+      {
+        parse_mode: "HTML",
+        reply_markup: buildPaymentMethodKeyboard(trxId),
+      }
+    );
+  });
+
+  // [Terapkan Metode Pembayaran ke Tab 04 Col H]
+  bCtx.bot.callbackQuery(/^v:trx:setmet:(.+):(.+)$/, async (ctx) => {
+    if (await bCtx.isCallerMember(ctx.from?.id)) {
+      return ctx.answerCallbackQuery({
+        text: "⛔ Akses Ditolak: Pengubahan transaksi di Google Sheets hanya dapat dilakukan oleh Admin.",
+        show_alert: true,
+      });
+    }
+    const trxId = ctx.match[1];
+    const method = ctx.match[2];
+    await ctx.answerCallbackQuery({ text: `Menyimpan metode pembayaran: ${method}...` });
+
+    const detail = await googleSheetsService.getTransactionDetail(bCtx.unitConfig.spreadsheetId, trxId);
+    if (!detail.found || !detail.sheetName || !detail.rowIndex) {
+      await safeEditMessageText(ctx, `⚠️ Transaksi ${escapeHtml(trxId)} tidak ditemukan di Google Sheets.`);
+      return;
+    }
+
+    const client = await googleSheetsService.getClient();
+    const isModern = detail.sheetName === SHEET_NAMES.PENGELUARAN_SUPPLIER;
+    const methodCol = isModern ? "H" : "G";
+    await client.spreadsheets.values.update({
+      spreadsheetId: bCtx.unitConfig.spreadsheetId,
+      range: `'${detail.sheetName}'!${methodCol}${detail.rowIndex}`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [[method]] },
+    });
+
+    await safeEditMessageText(
+      ctx,
+      `✅ Metode pembayaran untuk transaksi <code>${escapeHtml(trxId)}</code> berhasil diubah menjadi <b>${escapeHtml(method)}</b>.`,
+      {
+        parse_mode: "HTML",
+        reply_markup: new InlineKeyboard().text("Kembali ke Detail Transaksi", `v:trx:view:${trxId}`),
+      }
     );
   });
 

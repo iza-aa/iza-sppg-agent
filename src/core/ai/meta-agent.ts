@@ -15,6 +15,7 @@ export type MetaAgentIntent =
   | { type: "LIST_USERS" }
   | { type: "LIST_TRANSACTIONS"; limit?: number; filterType?: "expense" | "income" | "all" | "picker" }
   | { type: "DETAIL_TRANSACTION"; transactionId: string }
+  | { type: "EXPENSE_ITEMS"; expenseId: string }
   | { type: "DELETE_TRANSACTION"; transactionId: string; transactionIds?: string[] }
   | { type: "DELETE_ITEM"; transactionId: string; itemName: string; itemNames?: string[] }
   | { type: "EDIT_TRANSACTION"; transactionId: string; newAmount?: number; newSupplier?: string }
@@ -193,6 +194,15 @@ export class MetaAgent {
     const isExplicitAction = /\b(ubah|ngubah|mengubah|ganti|mengganti|edit|revisi|koreksi|hapus|delete|batal(?:kan)?|tambah|nambah|menambah|tambahkan|menambahkan|masukkan|input|sisip|sisipkan|salah|harusnya|keliru|bukan|pindah)\b/i.test(text);
     const isPaguContext = /\b(?:ke|di|pada|untuk)?\s*(?:pagu|po|anggaran)\b/i.test(text);
 
+    // Specific fast-path for "rincian bahan / pengeluaran / belanja <ID>" or "edit rincian <ID>"
+    const isDeleteVerb = /\b(?:hapus|delete|batal)\b/i.test(lower);
+    const rincianBahanMatch = !isDeleteVerb && text.match(
+      /\b(?:edit|ubah|ganti|koreksi|lihat|cek|buka|tampilkan)?\s*(?:rincian|detail|daftar)\s+(?:bahan\s+|belanja\s+|pengeluaran\s+|komoditas\s+|nota\s+)*((?:SPPG\d*[-_])?(?:[EI][A-Z]|TRX)\d+)\b/i
+    );
+    if (rincianBahanMatch) {
+      return { type: "EXPENSE_ITEMS", expenseId: rincianBahanMatch[1] };
+    }
+
     const detailPrefixMatch = text.match(/\b(?:detail|lihat|cek|rincian|buka|info)\s+(?:data\s+)?(?:untuk\s+)?(?:kode\s+)?(?:transaksi\s+|nota\s+)?([A-Za-z0-9_-]{3,35})\b/i);
     const standaloneCodeMatch = text.trim().match(/^(?:SPPG\d*[-_])?(?:[EI][A-Z]|TRX)\d+$/i);
     const specificIdInText = text.match(/\b((?:SPPG\d*[-_])?(?:[EI][A-Z]|TRX)\d+)\b/i);
@@ -345,13 +355,60 @@ export class MetaAgent {
       }
     }
 
-    // 1. Edit Transaction: e.g. "edit EI002 nominal 500000", "ubah EI002 jadi 500rb", or "edit ei005 total belanja jadi 1500000"
+    // 1. Edit Transaction: e.g. "edit EI002 nominal 500000", "ubah EI002 jadi 500rb", or "edit ei006"
+    const hasEditVerb = /\b(?:edit|ubah|ganti|koreksi|revisi)\b/i.test(lower);
+    const explicitTrxId = text.match(/\b((?:SPPG\d*[-_])?(?:IH|II|EH|EI|TRX)\d+)\b/i);
+
+    if (hasEditVerb && explicitTrxId) {
+      const transactionId = explicitTrxId[1];
+
+      // Check if specifically asking for rincian bahan
+      if (/\b(?:rincian|detail|daftar\s+bahan|bahan)\b/i.test(lower)) {
+        return { type: "EXPENSE_ITEMS", expenseId: transactionId };
+      }
+
+      // Strip transaction ID from text to prevent false positive regex matches
+      const textWithoutTrxId = text.replace(new RegExp(explicitTrxId[0], "i"), " ");
+
+      // Check if user specifically provides supplier
+      const suppMatch = textWithoutTrxId.match(/\b(?:supplier|toko|rekanan)\s+(?:ke\s+|jadi\s+)?([A-Za-z0-9\s.,&'-]{2,40})/i);
+      const newSupplier = suppMatch ? suppMatch[1].trim() : undefined;
+
+      // Check if user specifically provides nominal / total
+      const nominalMatch = textWithoutTrxId.match(/(\d+(?:[.,]\d+)?\s*(?:rb|k|ribu|jt|juta)?|\d{4,})/i);
+      let newAmount: number | undefined;
+      if (nominalMatch) {
+        const raw = nominalMatch[1].toLowerCase().trim();
+        if (raw.includes("jt") || raw.includes("juta")) {
+          const cleanFloat = parseFloat(raw.replace(/,/g, ".").replace(/[^\d.]/g, ""));
+          newAmount = Math.round(cleanFloat * 1000000);
+        } else if (raw.includes("rb") || raw.includes("ribu") || raw.includes("k")) {
+          const cleanFloat = parseFloat(raw.replace(/,/g, ".").replace(/[^\d.]/g, ""));
+          newAmount = Math.round(cleanFloat * 1000);
+        } else if (raw.length >= 4) {
+          newAmount = parseInt(raw.replace(/[^\d]/g, ""), 10);
+        }
+      }
+
+      return {
+        type: "EDIT_TRANSACTION",
+        transactionId,
+        newAmount,
+        ...(newSupplier ? { newSupplier } : {}),
+      };
+    }
+
     const editMatch = text.match(
       /\b(?:edit|ubah|ganti|koreksi|revisi)\s+(?:total(?:\s+belanja)?\s+|nominal\s+)?(?:transaksi\s+|nota\s+|belanja\s+|pengeluaran\s+)?((?:SPPG\d*[-_])?(?:IH|II|EH|EI|TRX)\d{3,}|[A-Za-z0-9_-]{3,35})(.*)/i
     );
     if (editMatch) {
       const transactionId = editMatch[1];
-      const reservedKeywords = ["peran", "role", "status", "anggota", "member", "staf", "staff", "pagu", "po", "surat"];
+      const reservedKeywords = [
+        "peran", "role", "status", "anggota", "member", "staf", "staff", "pagu", "po", "surat",
+        "rincian", "detail", "daftar", "riwayat", "pengeluaran", "pendapatan", "belanja", "bahan",
+        "item", "transaksi", "nota", "invoice", "toko", "supplier", "metode", "pembayaran", "tanggal",
+        "total", "nominal", "harga", "kuantitas", "qty", "satuan"
+      ];
       if (!reservedKeywords.includes(transactionId.toLowerCase())) {
         const rest = (editMatch[2] || "").trim();
         const hasItemKeywords = /\b(kuantitas|qty|satuan|kg|kilogram|rak|biji|butir|ekor|jerigen|liter|ikat|ember|karung|bungkus|paket|gram|ons)\b/i.test(rest);
@@ -369,7 +426,7 @@ export class MetaAgent {
             } else if (raw.includes("rb") || raw.includes("ribu") || raw.includes("k")) {
               const cleanFloat = parseFloat(raw.replace(/,/g, ".").replace(/[^\d.]/g, ""));
               newAmount = Math.round(cleanFloat * 1000);
-            } else {
+            } else if (raw.length >= 4) {
               newAmount = parseInt(raw.replace(/[^\d]/g, ""), 10);
             }
           }

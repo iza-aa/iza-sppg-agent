@@ -166,6 +166,7 @@ export interface UserInteractionState {
   activeQuickActionMsgId?: number;
   editingField?: "nominal" | "name" | "pagu" | "orderno" | "date" | "signer" | "method" | "item" | null;
   editingTransactionId?: string;
+  editingTransactionSupplier?: string;
   promptMsgId?: number;
   pendingItemAddition?: PendingItemAdditionState | null;
   editingPagu?: {
