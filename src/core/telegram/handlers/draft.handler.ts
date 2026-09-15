@@ -698,7 +698,11 @@ export function registerDraftHandlers(bCtx: BotContext) {
       // Real-time notification alert ke seluruh admin unit (Ayah) dengan tombol aksi cepat
       try {
         const unitAdmins = await bCtx.userRepo.getAdminsForUnit(bCtx.unitConfig.id);
-        const adminIds = unitAdmins.map((u) => u.id).filter((id) => id !== ctx.from?.id);
+        const callerUser = ctx.from ? await bCtx.userRepo.getUser(ctx.from.id) : null;
+        const isMember = callerUser?.role === "member";
+        const adminIds = unitAdmins
+          .map((u) => u.id)
+          .filter((id) => (isMember ? true : id !== ctx.from?.id));
 
         if (adminIds.length > 0) {
           if (draft.action_type === "SUPPLIER_EXPENSE") {

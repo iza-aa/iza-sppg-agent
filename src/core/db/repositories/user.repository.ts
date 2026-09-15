@@ -129,6 +129,17 @@ export class UserRepository {
       logger.debug({ err, sppgAssignedId }, "Error querying unit admins from Supabase");
     }
 
+    // Fallback: If no unit admins found in DB, default to PRIMARY_SUPER_ADMIN_ID so alerts are never lost
+    if (adminMap.size === 0) {
+      const fallbackUser = (await this.getUser(PRIMARY_SUPER_ADMIN_ID)) || {
+        id: PRIMARY_SUPER_ADMIN_ID,
+        role: "super_admin",
+        status: "active",
+        first_name: "Super Admin",
+      };
+      adminMap.set(PRIMARY_SUPER_ADMIN_ID, fallbackUser as SppgUser);
+    }
+
     return Array.from(adminMap.values());
   }
 
