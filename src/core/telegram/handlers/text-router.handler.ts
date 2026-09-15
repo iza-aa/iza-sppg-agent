@@ -43,7 +43,13 @@ import {
   cancelDraftAutoExpiry,
 } from "./draft.handler.js";
 import { sendSheets, sendRekap, sendPdf } from "./report.handler.js";
-import { sendRecentTransactions, sendTransactionDetail, sendTransactionHistoryPicker } from "./transaction.handler.js";
+import {
+  sendRecentTransactions,
+  sendTransactionDetail,
+  sendTransactionHistoryPicker,
+  sendTransactionEditMenu,
+  sendExpenseItemsList,
+} from "./transaction.handler.js";
 import { sendMyId, handleInviteCommand, sendPanduan } from "./common.handler.js";
 import { handleRevokeMemberCommand, handleListUsersCommand, handleRoleChangeCommand } from "./member-revocation.handler.js";
 import { cleanOrderNo } from "../../document-parser/image.parser.js";
@@ -308,7 +314,57 @@ export function registerTextRouterHandler(bCtx: BotContext) {
       return;
     }
 
-    // 1b. If currently editing Pagu Item Detail in Tab 03
+    // 1b. If currently editing existing transaction supplier in Tab 04
+    if (state.editingTransactionSupplier) {
+      if (await bCtx.isCallerMember(userId)) {
+        state.editingTransactionSupplier = undefined;
+        await ctx.reply(
+          "⛔ <b>Akses Dibatasi</b>\n\nPengubahan transaksi di Google Sheets hanya dapat dilakukan oleh Admin atau Super Admin.",
+          { parse_mode: "HTML" }
+        );
+        return;
+      }
+
+      const trxId = state.editingTransactionSupplier;
+      state.editingTransactionSupplier = undefined;
+
+      await ctx.deleteMessage().catch(() => {});
+      if (state.promptMsgId) {
+        await ctx.api.deleteMessage(chatId, state.promptMsgId).catch(() => {});
+        state.promptMsgId = undefined;
+      }
+
+      const newSupplier = text.trim();
+      if (!newSupplier || newSupplier.length < 2) {
+        await ctx.reply("⚠️ Nama toko / supplier tidak valid. Pembaruan dibatalkan.");
+        return;
+      }
+
+      const callerName = ctx.from?.first_name || "Admin";
+      const loadingMsg = await ctx.reply(`⏳ Memperbarui nama supplier untuk <code>${escapeHtml(trxId)}</code>...`, { parse_mode: "HTML" });
+
+      const res = await googleSheetsService.updateTransactionRow(bCtx.unitConfig.spreadsheetId, trxId, {
+        supplier_name: newSupplier,
+        updatedBy: callerName,
+      });
+
+      await ctx.api.deleteMessage(chatId, loadingMsg.message_id).catch(() => {});
+
+      if (res.success) {
+        await ctx.reply(
+          `✅ <b>Nama Supplier Berhasil Diperbarui!</b>\n\n• ID: <code>${escapeHtml(trxId)}</code>\n• Nama Toko/Supplier Baru: <b>${escapeHtml(newSupplier)}</b>\n• Diperbarui Oleh: <b>${escapeHtml(callerName)}</b>\n\nData pada Tab 04 (dan Tab 05 jika ada) telah disinkronkan.`,
+          {
+            parse_mode: "HTML",
+            reply_markup: new InlineKeyboard().text("Lihat Detail Transaksi", `v:trx:view:${trxId}`),
+          }
+        );
+      } else {
+        await ctx.reply(`❌ Gagal memperbarui nama supplier: ${escapeHtml(res.message)}`);
+      }
+      return;
+    }
+
+    // 1c. If currently editing Pagu Item Detail in Tab 03
     if (state.editingPagu) {
       if (await bCtx.isCallerMember(userId)) {
         state.editingPagu = null;
@@ -1964,6 +2020,14 @@ export function registerTextRouterHandler(bCtx: BotContext) {
             break;
           }
 
+          case "EXPENSE_ITEMS":
+            if (await bCtx.isCallerMember(userId)) {
+              await bCtx.notifyMemberRestricted(ctx, "rincian bahan transaksi di Google Sheets");
+              break;
+            }
+            await sendExpenseItemsList(bCtx, ctx, intent.expenseId);
+            break;
+
           case "EDIT_TRANSACTION":
             if (await bCtx.isCallerMember(userId)) {
               await bCtx.notifyMemberRestricted(ctx, "pengubahan transaksi di Google Sheets");
@@ -1972,13 +2036,26 @@ export function registerTextRouterHandler(bCtx: BotContext) {
 
             if (intent.newAmount) {
               await sendEditTransactionConfirmCard(bCtx, ctx, state, intent.transactionId, intent.newAmount);
+            } else if (intent.newSupplier) {
+              const callerName = ctx.from?.first_name || "Admin";
+              const res = await googleSheetsService.updateTransactionRow(bCtx.unitConfig.spreadsheetId, intent.transactionId, {
+                supplier_name: intent.newSupplier,
+                updatedBy: callerName,
+              });
+              if (res.success) {
+                await ctx.reply(
+                  `✅ <b>Nama Supplier Berhasil Diperbarui!</b>\n\n• ID: <code>${escapeHtml(intent.transactionId)}</code>\n• Toko/Supplier Baru: <b>${escapeHtml(intent.newSupplier)}</b>\n• Diperbarui Oleh: <b>${escapeHtml(callerName)}</b>`,
+                  {
+                    parse_mode: "HTML",
+                    reply_markup: new InlineKeyboard().text("Lihat Detail Transaksi", `v:trx:view:${intent.transactionId}`),
+                  }
+                );
+              } else {
+                await ctx.reply(`❌ Gagal mengubah nama supplier: ${escapeHtml(res.message)}`);
+              }
             } else {
-              state.editingTransactionId = intent.transactionId;
-              const prompt = await ctx.reply(
-                `Ketik <b>nominal baru</b> untuk transaksi <code>${escapeHtml(intent.transactionId)}</code> (contoh: <code>850000</code> atau <code>850rb</code>):`,
-                { parse_mode: "HTML" }
-              );
-              state.promptMsgId = prompt.message_id;
+              // Show multi-field selection card so admin chooses what to edit
+              await sendTransactionEditMenu(bCtx, ctx, intent.transactionId);
             }
             break;
 

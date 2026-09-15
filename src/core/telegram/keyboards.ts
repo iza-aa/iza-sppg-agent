@@ -310,15 +310,15 @@ export function buildTransactionListKeyboard(
 export function buildTransactionDetailKeyboard(transactionId: string, sheetUrl?: string, isExpense = false): InlineKeyboard {
   const kb = new InlineKeyboard();
   if (isExpense) {
-    kb.text("📋 Rincian Bahan", `v:exp_items:${transactionId}`).row();
+    kb.text("Rincian Bahan Belanja", `v:exp_items:${transactionId}`).row();
   }
-  kb.text("✏️ Ubah Total", `v:trx:edit:${transactionId}`)
-    .text("🗑️ Hapus Transaksi", `v:trx:del:${transactionId}`);
+  kb.text("Ubah Transaksi", `v:trx:editmenu:${transactionId}`)
+    .text("Hapus Transaksi", `v:trx:del:${transactionId}`);
 
   if (sheetUrl) {
-    kb.row().url("🌐 Lihat di Spreadsheet", sheetUrl);
+    kb.row().url("Lihat di Spreadsheet", sheetUrl);
   }
-  kb.row().text("🔙 Kembali ke Daftar", "v:trx:list");
+  kb.row().text("Kembali ke Daftar", "v:trx:list");
   return kb;
 }
 
@@ -327,14 +327,32 @@ export function buildTransactionDetailKeyboard(transactionId: string, sheetUrl?:
  */
 export function buildExpenseItemListKeyboard(
   expenseId: string,
-  items: Array<{ rowIndex: number; itemName: string; qty: number; unit: string; total: number }>
+  items: Array<{ rowIndex: number; itemName: string; qty: number; unit: string; total: number }>,
+  page = 0,
+  pageSize = 20
 ): InlineKeyboard {
   const kb = new InlineKeyboard();
-  items.slice(0, 15).forEach((item) => {
-    const label = `🥦 ${item.itemName} (${item.qty} ${item.unit || "unit"}) - ${formatRupiah(item.total)}`;
-    kb.text(label.length > 38 ? label.slice(0, 36) + "…" : label, `v:exp_it:${expenseId}:${item.rowIndex}`).row();
+  const totalPages = Math.ceil(items.length / pageSize) || 1;
+  const actualPage = Math.min(Math.max(0, page), totalPages - 1);
+  const displayItems = items.length <= 25 ? items : items.slice(actualPage * pageSize, (actualPage + 1) * pageSize);
+
+  displayItems.forEach((item) => {
+    const label = `${item.itemName} (${item.qty} ${item.unit || "unit"}) - ${formatRupiah(item.total)}`;
+    kb.text(label.length > 40 ? label.slice(0, 38) + "…" : label, `v:exp_it:${expenseId}:${item.rowIndex}`).row();
   });
-  kb.text("🔙 Kembali ke Detail Nota", `v:trx:view:${expenseId}`);
+
+  if (items.length > 25 && totalPages > 1) {
+    if (actualPage > 0) {
+      kb.text("< Sebelumnya", `v:exp_items:${expenseId}:${actualPage - 1}`);
+    }
+    kb.text(`${actualPage + 1} / ${totalPages}`, "noop");
+    if (actualPage < totalPages - 1) {
+      kb.text("Selanjutnya >", `v:exp_items:${expenseId}:${actualPage + 1}`);
+    }
+    kb.row();
+  }
+
+  kb.text("Kembali ke Detail Nota", `v:trx:view:${expenseId}`);
   return kb;
 }
 
@@ -347,15 +365,50 @@ export function buildExpenseItemActionKeyboard(
   itemName: string
 ): InlineKeyboard {
   return new InlineKeyboard()
-    .text("📝 Ubah Nama Bahan", `v:exp_act:${expenseId}:${rowIndex}:name`)
-    .text("🏢 Ubah Toko/Supplier", `v:exp_act:${expenseId}:${rowIndex}:supplier`)
+    .text("Ubah Nama Bahan", `v:exp_act:${expenseId}:${rowIndex}:name`)
+    .text("Ubah Toko/Supplier", `v:exp_act:${expenseId}:${rowIndex}:supplier`)
     .row()
-    .text("⚖️ Ubah Kuantitas", `v:exp_act:${expenseId}:${rowIndex}:qty`)
-    .text("💰 Ubah Harga Satuan", `v:exp_act:${expenseId}:${rowIndex}:price`)
+    .text("Ubah Kuantitas", `v:exp_act:${expenseId}:${rowIndex}:qty`)
+    .text("Ubah Harga Satuan", `v:exp_act:${expenseId}:${rowIndex}:price`)
     .row()
-    .text("🗑️ Hapus Bahan Ini", `v:delit_ask:${expenseId}:${rowIndex}`)
+    .text("Hapus Bahan Ini", `v:delit_ask:${expenseId}:${rowIndex}`)
     .row()
-    .text("🔙 Kembali ke Daftar Bahan", `v:exp_items:${expenseId}`);
+    .text("Kembali ke Daftar Bahan", `v:exp_items:${expenseId}`);
+}
+
+/**
+ * Menu to pick which field of a transaction to edit (Tab 05, Nominal, Supplier, Payment Method)
+ */
+export function buildTransactionEditMenuKeyboard(
+  transactionId: string,
+  isExpense = false
+): InlineKeyboard {
+  const kb = new InlineKeyboard();
+  if (isExpense) {
+    kb.text("Rincian Bahan Belanja (Tab 05)", `v:exp_items:${transactionId}`).row();
+    kb.text("Total Tagihan / Belanja", `v:trx:edit:${transactionId}`)
+      .text("Nama Toko/Supplier", `v:trx:editsupp:${transactionId}`).row();
+    kb.text("Metode Pembayaran", `v:trx:editmet:${transactionId}`).row();
+  } else {
+    kb.text("Alokasi Pagu Bahan (Tab 03)", `v:pagu_pick:${transactionId}`).row();
+    kb.text("Total Penerimaan", `v:trx:edit:${transactionId}`).row();
+  }
+  kb.text("Batal / Kembali", `v:trx:view:${transactionId}`);
+  return kb;
+}
+
+/**
+ * Choice of payment method
+ */
+export function buildPaymentMethodKeyboard(transactionId: string): InlineKeyboard {
+  return new InlineKeyboard()
+    .text("Tunai", `v:trx:setmet:${transactionId}:Tunai`)
+    .text("Transfer", `v:trx:setmet:${transactionId}:Transfer`)
+    .row()
+    .text("QRIS", `v:trx:setmet:${transactionId}:QRIS`)
+    .text("Tempo / Hutang", `v:trx:setmet:${transactionId}:Tempo`)
+    .row()
+    .text("Batal", `v:trx:editmenu:${transactionId}`);
 }
 
 /**
