@@ -106,6 +106,12 @@ export class MetaAgent {
       lower.includes("cara belanja") ||
       lower.includes("cara catat") ||
       lower.includes("cara hapus") ||
+      lower.includes("cara ubah") ||
+      lower.includes("cara edit") ||
+      lower.includes("cara ganti") ||
+      lower.includes("gimana cara") ||
+      lower.includes("bagaimana cara") ||
+      /^(?:cara|gimana|bagaimana)\b/i.test(lower) ||
       lower.includes("format belanja") ||
       lower.includes("perintah bot") ||
       lower.includes("panduan bot") ||
@@ -376,10 +382,14 @@ export class MetaAgent {
     }
 
     const hasPaguActionVerb = /\b(ubah|ngubah|mengubah|ganti|mengganti|edit|revisi|koreksi|tambah|nambah|menambah|tambahkan|menambahkan|masukkan|input|sisip|sisipkan|salah|harusnya|keliru|bukan|pindah)\b/i.test(lower);
+    const isQuestion = /^(?:cara|gimana|bagaimana)\b/i.test(lower) || lower.includes("?") || lower.includes("gimana") || lower.includes("bagaimana");
+    const isExplicitExpense = (lower.includes("pengeluaran") || lower.includes("belanja")) && !lower.includes("pagu") && !lower.includes("po");
     const isPaguModificationText =
+      !isQuestion &&
+      !isExplicitExpense &&
       hasPaguActionVerb && (
         /\b(pagu|rincian|kuantitas|qty|harga|satuan|bahan|item)\b/i.test(lower) ||
-        /\b(?:SPPG\d*[-_])?(?:IH|II|EH|EI)\d+/i.test(lower) ||
+        /\b(?:SPPG\d*[-_])?(?:IH|II)\d+/i.test(lower) ||
         /\b\d{2}\/\d{2}\/\d{2}\/\d{2}\b/.test(lower) ||
         /\bpo\b/i.test(lower)
       );
