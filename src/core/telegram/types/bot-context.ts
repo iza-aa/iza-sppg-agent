@@ -175,6 +175,13 @@ export interface UserInteractionState {
     itemName: string;
     unit: string;
   } | null;
+  editingExpenseItem?: {
+    expenseId: string;
+    rowIndex: number;
+    field: "qty" | "price" | "supplier" | "name";
+    itemName: string;
+    unit: string;
+  } | null;
   addingPaguItemToOrder?: {
     orderNo: string;
   } | null;

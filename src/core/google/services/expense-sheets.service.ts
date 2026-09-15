@@ -1978,6 +1978,7 @@ export class ExpenseSheetsService {
     expenseId: string
   ): Promise<
     Array<{
+      rowIndex: number;
       supplier: string;
       itemName: string;
       qty: number;
@@ -1995,6 +1996,7 @@ export class ExpenseSheetsService {
     const rows = tab05Res.data.values || [];
     const cleanTarget = expenseId.trim().toUpperCase();
     const items: Array<{
+      rowIndex: number;
       supplier: string;
       itemName: string;
       qty: number;
@@ -2004,7 +2006,8 @@ export class ExpenseSheetsService {
       notes: string;
     }> = [];
 
-    for (const row of rows) {
+    for (let idx = 0; idx < rows.length; idx++) {
+      const row = rows[idx];
       const isNewLayout = row.length >= 12 || (row[1] && row[2] && String(row[2]).startsWith("SPPG"));
       const rowExpenseId = String((isNewLayout ? row[2] : row[1]) || "").trim().toUpperCase();
       const matches =
@@ -2018,6 +2021,7 @@ export class ExpenseSheetsService {
         const price = parseCurrencyNumber(isNewLayout ? row[8] : row[7]) || 0;
         const total = parseCurrencyNumber(isNewLayout ? row[9] : row[8]) || (qty * price);
         items.push({
+          rowIndex: idx + 2,
           supplier: String((isNewLayout ? row[4] : row[3]) || "Supplier"),
           itemName: String((isNewLayout ? row[5] : row[4]) || "Bahan Belanja"),
           qty,
@@ -2029,6 +2033,253 @@ export class ExpenseSheetsService {
       }
     }
     return items;
+  }
+
+  /**
+   * Retrieves a specific child item in 05_RINCIAN_PENGELUARAN by sheet rowIndex.
+   */
+  async getExpenseItemByRow(
+    spreadsheetId: string,
+    rowIndex: number
+  ): Promise<{
+    rowIndex: number;
+    sppgRefNo: string;
+    paguId: string;
+    expenseId: string;
+    itemIndex: number;
+    supplier: string;
+    itemName: string;
+    qty: number;
+    unit: string;
+    price: number;
+    total: number;
+    notes: string;
+  } | null> {
+    const client = await this.getClient();
+    const res = await client.spreadsheets.values.get({
+      spreadsheetId,
+      range: `'${SHEET_NAMES.RINCIAN_PENGELUARAN}'!A${rowIndex}:M${rowIndex}`,
+    });
+    const row = res.data.values?.[0];
+    if (!row || row.length === 0) return null;
+
+    const isNewLayout = row.length >= 12 || (row[1] && row[2] && String(row[2]).startsWith("SPPG"));
+    const sppgRefNo = String(row[0] || "-");
+    const paguId = String((isNewLayout ? row[1] : "-") || "-");
+    const expenseId = String((isNewLayout ? row[2] : row[1]) || "");
+    const itemIndex = parseInt(String((isNewLayout ? row[3] : row[2]) || "1"), 10) || 1;
+    const supplier = String((isNewLayout ? row[4] : row[3]) || "Supplier");
+    const itemName = String((isNewLayout ? row[5] : row[4]) || "Bahan Belanja");
+    const qty = parseCurrencyNumber(isNewLayout ? row[6] : row[5]) || 1;
+    const unit = String((isNewLayout ? row[7] : row[6]) || "unit");
+    const price = parseCurrencyNumber(isNewLayout ? row[8] : row[7]) || 0;
+    const total = parseCurrencyNumber(isNewLayout ? row[9] : row[8]) || (qty * price);
+    const notes = String((isNewLayout ? row[12] : row[10]) || "-");
+
+    return {
+      rowIndex,
+      sppgRefNo,
+      paguId,
+      expenseId,
+      itemIndex,
+      supplier,
+      itemName,
+      qty,
+      unit,
+      price,
+      total,
+      notes,
+    };
+  }
+
+  /**
+   * Updates a specific expense child item in Tab 05 (05_RINCIAN_PENGELUARAN)
+   * and automatically updates Tab 04 Total and Tab 06 Reconciliation.
+   */
+  async updateExpenseItemDetail(
+    spreadsheetId: string,
+    expenseId: string,
+    itemRowIndex: number,
+    updates: {
+      itemName?: string;
+      supplier?: string;
+      qty?: number;
+      unit?: string;
+      price?: number;
+    },
+    updatedBy = "Admin"
+  ): Promise<{
+    success: boolean;
+    message: string;
+    updatedItem?: any;
+    newTotal?: number;
+  }> {
+    const client = await this.getClient();
+    const currentItem = await this.getExpenseItemByRow(spreadsheetId, itemRowIndex);
+    if (!currentItem) {
+      return { success: false, message: `Bahan pada baris ke-${itemRowIndex} tidak ditemukan di Google Sheets.` };
+    }
+
+    const cleanTargetId = expenseId.trim().toUpperCase();
+    const currentExpId = currentItem.expenseId.trim().toUpperCase();
+    const idMatches =
+      !cleanTargetId ||
+      currentExpId === cleanTargetId ||
+      currentExpId.endsWith(`-${cleanTargetId}`) ||
+      cleanTargetId.endsWith(`-${currentExpId}`) ||
+      (cleanTargetId.length >= 4 && currentExpId.includes(cleanTargetId));
+
+    if (!idMatches) {
+      return {
+        success: false,
+        message: `ID Transaksi ${expenseId} tidak cocok dengan bahan di baris ${itemRowIndex} (${currentItem.expenseId}).`,
+      };
+    }
+
+    try {
+      const batchUpdates: { range: string; values: any[][] }[] = [];
+
+      // Col E: Supplier
+      if (updates.supplier !== undefined) {
+        batchUpdates.push({
+          range: `'${SHEET_NAMES.RINCIAN_PENGELUARAN}'!E${itemRowIndex}`,
+          values: [[updates.supplier]],
+        });
+      }
+      // Col F: Item Name
+      if (updates.itemName !== undefined) {
+        batchUpdates.push({
+          range: `'${SHEET_NAMES.RINCIAN_PENGELUARAN}'!F${itemRowIndex}`,
+          values: [[updates.itemName]],
+        });
+      }
+      // Col G: Qty
+      if (updates.qty !== undefined) {
+        batchUpdates.push({
+          range: `'${SHEET_NAMES.RINCIAN_PENGELUARAN}'!G${itemRowIndex}`,
+          values: [[updates.qty]],
+        });
+      }
+      // Col H: Unit
+      if (updates.unit !== undefined) {
+        batchUpdates.push({
+          range: `'${SHEET_NAMES.RINCIAN_PENGELUARAN}'!H${itemRowIndex}`,
+          values: [[updates.unit]],
+        });
+      }
+      // Col I: Price
+      if (updates.price !== undefined) {
+        batchUpdates.push({
+          range: `'${SHEET_NAMES.RINCIAN_PENGELUARAN}'!I${itemRowIndex}`,
+          values: [[updates.price]],
+        });
+      }
+
+      // Preserve formula in Col J: =IF(OR(G{r}=""; I{r}=""); ""; G{r} * I{r})
+      batchUpdates.push({
+        range: `'${SHEET_NAMES.RINCIAN_PENGELUARAN}'!J${itemRowIndex}`,
+        values: [[`=IF(OR(G${itemRowIndex}=""; I${itemRowIndex}=""); ""; G${itemRowIndex} * I${itemRowIndex})`]],
+      });
+
+      // Format audit note in Col M
+      const edits: string[] = [];
+      if (updates.itemName !== undefined && updates.itemName !== currentItem.itemName) {
+        edits.push(`Bahan: ${currentItem.itemName} -> ${updates.itemName}`);
+      }
+      if (updates.supplier !== undefined && updates.supplier !== currentItem.supplier) {
+        edits.push(`Toko: ${currentItem.supplier} -> ${updates.supplier}`);
+      }
+      if (updates.qty !== undefined && updates.qty !== currentItem.qty) {
+        edits.push(`Qty: ${currentItem.qty} -> ${updates.qty}`);
+      }
+      if (updates.unit !== undefined && updates.unit !== currentItem.unit) {
+        edits.push(`Satuan: ${currentItem.unit} -> ${updates.unit}`);
+      }
+      if (updates.price !== undefined && updates.price !== currentItem.price) {
+        edits.push(`Harga: ${currentItem.price} -> ${updates.price}`);
+      }
+
+      if (edits.length > 0) {
+        const shortTime = getWibShortTimestamp();
+        const editLine = `[Edit ${shortTime}] ${edits.join(", ")} (oleh ${updatedBy})`;
+        const existingNotes = currentItem.notes && currentItem.notes !== "-" ? currentItem.notes : "";
+        const newNotes = existingNotes ? `${existingNotes}\n${editLine}` : editLine;
+        batchUpdates.push({
+          range: `'${SHEET_NAMES.RINCIAN_PENGELUARAN}'!M${itemRowIndex}`,
+          values: [[newNotes]],
+        });
+      }
+
+      await client.spreadsheets.values.batchUpdate({
+        spreadsheetId,
+        requestBody: {
+          valueInputOption: "USER_ENTERED",
+          data: batchUpdates,
+        },
+      });
+
+      // Recalculate expense items
+      const allItems = await this.getExpenseItems(spreadsheetId, currentItem.expenseId);
+      const newTotal = allItems.reduce((acc, it) => acc + (it.total || 0), 0);
+
+      // Update Tab 04 Col G
+      const detail = await this.reportingService.getTransactionDetail(spreadsheetId, currentItem.expenseId).catch(() => null);
+      if (detail && detail.found && detail.rowIndex) {
+        await client.spreadsheets.values.update({
+          spreadsheetId,
+          range: `'${SHEET_NAMES.PENGELUARAN_SUPPLIER}'!G${detail.rowIndex}`,
+          valueInputOption: "USER_ENTERED",
+          requestBody: {
+            values: [[`=IF(COUNTIF('${SHEET_NAMES.RINCIAN_PENGELUARAN}'!$C:$C; C${detail.rowIndex})>0; SUMIF('${SHEET_NAMES.RINCIAN_PENGELUARAN}'!$C:$C; C${detail.rowIndex}; '${SHEET_NAMES.RINCIAN_PENGELUARAN}'!$J:$J); ${newTotal})`]],
+          },
+        }).catch(() => {});
+      }
+
+      // Reconcile Tab 06 if tied to SPPG PO
+      if (currentItem.sppgRefNo && currentItem.sppgRefNo !== "-") {
+        const targetItem = {
+          itemName: updates.itemName || currentItem.itemName,
+          qty: updates.qty !== undefined ? updates.qty : currentItem.qty,
+          unit: updates.unit || currentItem.unit,
+          price: updates.price !== undefined ? updates.price : currentItem.price,
+          supplier: updates.supplier || currentItem.supplier,
+        };
+        await this.reconcileTab06AfterItemAdd(
+          spreadsheetId,
+          currentItem.expenseId,
+          currentItem.sppgRefNo,
+          targetItem.supplier,
+          targetItem
+        ).catch((err) => {
+          logger.warn({ err }, "Note during Tab 06 reconciliation after expense item edit");
+        });
+      }
+
+      const unitName = this.getUnitNameFromSpreadsheetId(spreadsheetId);
+      await this.appendMasterAuditLogsBatch([
+        {
+          unitName,
+          editor: `${updatedBy} (Expense Item Editor)`,
+          sheetTab: SHEET_NAMES.RINCIAN_PENGELUARAN,
+          refId: currentItem.expenseId,
+          columnEdited: `Edit Bahan Belanja (Baris ${itemRowIndex}): ${currentItem.itemName}`,
+          oldValue: `${currentItem.qty} ${currentItem.unit} @ Rp ${currentItem.price} (${currentItem.supplier})`,
+          newValue: edits.join(", "),
+          sourceAction: "Expense Item Edit (Telegram)",
+        },
+      ]).catch(() => {});
+
+      const finalItem = await this.getExpenseItemByRow(spreadsheetId, itemRowIndex);
+      return {
+        success: true,
+        message: `Bahan "${finalItem?.itemName || currentItem.itemName}" berhasil diperbarui pada Tab 05. Total belanja di Tab 04 otomatis disesuaikan menjadi ${formatRupiah(newTotal)}.`,
+        updatedItem: finalItem,
+        newTotal,
+      };
+    } catch (err: any) {
+      logger.error({ err, expenseId, itemRowIndex }, "Error updating expense item detail in Google Sheets");
+      return { success: false, message: `Gagal memperbarui rincian bahan: ${err?.message || err}` };
+    }
   }
 
   /**

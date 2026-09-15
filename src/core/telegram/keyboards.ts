@@ -1,6 +1,7 @@
 import { InlineKeyboard } from "grammy";
 import { env } from "../../config/env.js";
 import type { PaguOrderSummary, PaguRincianItem } from "../google/sheets.service.js";
+import { formatRupiah } from "./formatter.js";
 
 export function buildDraftConfirmationKeyboard(
   draftId: string,
@@ -306,9 +307,12 @@ export function buildTransactionListKeyboard(
 /**
  * Actions available on a specific transaction (Edit nominal, Delete, Back)
  */
-export function buildTransactionDetailKeyboard(transactionId: string, sheetUrl?: string): InlineKeyboard {
-  const kb = new InlineKeyboard()
-    .text("✏️ Ubah Nominal", `v:trx:edit:${transactionId}`)
+export function buildTransactionDetailKeyboard(transactionId: string, sheetUrl?: string, isExpense = false): InlineKeyboard {
+  const kb = new InlineKeyboard();
+  if (isExpense) {
+    kb.text("📋 Rincian Bahan", `v:exp_items:${transactionId}`).row();
+  }
+  kb.text("✏️ Ubah Total", `v:trx:edit:${transactionId}`)
     .text("🗑️ Hapus Transaksi", `v:trx:del:${transactionId}`);
 
   if (sheetUrl) {
@@ -316,6 +320,42 @@ export function buildTransactionDetailKeyboard(transactionId: string, sheetUrl?:
   }
   kb.row().text("🔙 Kembali ke Daftar", "v:trx:list");
   return kb;
+}
+
+/**
+ * Lists all child items of an expense with 1-tap select buttons
+ */
+export function buildExpenseItemListKeyboard(
+  expenseId: string,
+  items: Array<{ rowIndex: number; itemName: string; qty: number; unit: string; total: number }>
+): InlineKeyboard {
+  const kb = new InlineKeyboard();
+  items.slice(0, 15).forEach((item) => {
+    const label = `🥦 ${item.itemName} (${item.qty} ${item.unit || "unit"}) - ${formatRupiah(item.total)}`;
+    kb.text(label.length > 38 ? label.slice(0, 36) + "…" : label, `v:exp_it:${expenseId}:${item.rowIndex}`).row();
+  });
+  kb.text("🔙 Kembali ke Detail Nota", `v:trx:view:${expenseId}`);
+  return kb;
+}
+
+/**
+ * Action choices for a specific expense child item (Name, Supplier, Qty, Price)
+ */
+export function buildExpenseItemActionKeyboard(
+  expenseId: string,
+  rowIndex: number,
+  itemName: string
+): InlineKeyboard {
+  return new InlineKeyboard()
+    .text("📝 Ubah Nama Bahan", `v:exp_act:${expenseId}:${rowIndex}:name`)
+    .text("🏢 Ubah Toko/Supplier", `v:exp_act:${expenseId}:${rowIndex}:supplier`)
+    .row()
+    .text("⚖️ Ubah Kuantitas", `v:exp_act:${expenseId}:${rowIndex}:qty`)
+    .text("💰 Ubah Harga Satuan", `v:exp_act:${expenseId}:${rowIndex}:price`)
+    .row()
+    .text("🗑️ Hapus Bahan Ini", `v:delit_ask:${expenseId}:${rowIndex}`)
+    .row()
+    .text("🔙 Kembali ke Daftar Bahan", `v:exp_items:${expenseId}`);
 }
 
 /**

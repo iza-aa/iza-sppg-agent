@@ -14,6 +14,8 @@ import {
   buildTransactionDetailKeyboard,
   buildDeleteConfirmKeyboard,
   buildTransactionHistoryPickerKeyboard,
+  buildExpenseItemListKeyboard,
+  buildExpenseItemActionKeyboard,
 } from "../keyboards.js";
 
 export async function sendRecentTransactions(
@@ -43,19 +45,13 @@ export async function sendTransactionHistoryPicker(bCtx: BotContext, ctx: Contex
     return bCtx.notifyMemberRestricted(ctx, "riwayat transaksi lengkap Google Sheets");
   }
 
-  const text = [
-    `🔍 <b>PILIH KATEGORI RIWAYAT TRANSAKSI</b>`,
-    `Unit: <b>${escapeHtml(bCtx.unitConfig.name)}</b>`,
-    `------------------------------------------`,
-    `Silakan pilih kategori riwayat transaksi yang ingin Anda periksa:\n`,
-    `• 📈 <b>Riwayat Pendapatan:</b> Pagu Penerimaan & SPPG (Tab 02)`,
-    `• 📉 <b>Riwayat Pengeluaran:</b> Belanja Bahan & Supplier (Tab 04)`,
-  ].join("\n");
-
-  await ctx.reply(text, {
-    parse_mode: "HTML",
-    reply_markup: buildTransactionHistoryPickerKeyboard(),
-  });
+  await ctx.reply(
+    `📊 <b>PILIH KATEGORI RIWAYAT TRANSAKSI</b>\nUnit: <b>${escapeHtml(bCtx.unitConfig.name)}</b>\n------------------------------------------\nSilakan pilih jenis transaksi yang ingin Anda tampilkan:`,
+    {
+      parse_mode: "HTML",
+      reply_markup: buildTransactionHistoryPickerKeyboard(),
+    }
+  );
 }
 
 export async function sendTransactionDetail(bCtx: BotContext, ctx: Context, transactionId: string) {
@@ -74,9 +70,10 @@ export async function sendTransactionDetail(bCtx: BotContext, ctx: Context, tran
 
     const text = renderTransactionDetailCard(detail);
     const sheetUrl = `https://docs.google.com/spreadsheets/d/${bCtx.unitConfig.spreadsheetId}/edit`;
+    const isExpense = detail.type === "expense" || /^(?:SPPG\d*[-_])?E[A-Z]\d+/i.test(detail.id);
     await ctx.reply(text, {
       parse_mode: "HTML",
-      reply_markup: buildTransactionDetailKeyboard(detail.id, sheetUrl),
+      reply_markup: buildTransactionDetailKeyboard(detail.id, sheetUrl, isExpense),
     });
   });
 }
@@ -148,6 +145,140 @@ export function registerTransactionHandlers(bCtx: BotContext) {
     const trxId = ctx.match[1];
     await ctx.answerCallbackQuery();
     await sendTransactionDetail(bCtx, ctx, trxId);
+  });
+
+  // [📋 Daftar Rincian Bahan Transaksi Pengeluaran (Tab 05)]
+  bCtx.bot.callbackQuery(/^v:exp_items:(.+)$/, async (ctx) => {
+    if (await bCtx.isCallerMember(ctx.from?.id)) {
+      return ctx.answerCallbackQuery({
+        text: "⛔ Akses Ditolak: Rincian transaksi hanya dapat diakses oleh Admin.",
+        show_alert: true,
+      });
+    }
+    const expenseId = ctx.match[1];
+    await ctx.answerCallbackQuery({ text: "Memuat rincian bahan..." });
+
+    const items = await googleSheetsService.getExpenseItems(bCtx.unitConfig.spreadsheetId, expenseId);
+    if (!items || items.length === 0) {
+      await safeEditMessageText(
+        ctx,
+        `⚠️ Tidak ada rincian bahan belanja yang tercatat di Tab 05 untuk nota <code>${escapeHtml(expenseId)}</code>.`,
+        {
+          parse_mode: "HTML",
+          reply_markup: new InlineKeyboard().text("🔙 Kembali ke Detail Nota", `v:trx:view:${expenseId}`),
+        }
+      );
+      return;
+    }
+
+    const totalAll = items.reduce((sum, i) => sum + (i.total || 0), 0);
+    const headerLines = [
+      `📋 <b>DAFTAR BAHAN BELANJA (Tab 05)</b>`,
+      `Nota: <code>${escapeHtml(expenseId)}</code> (${items.length} Komoditas)`,
+      `Total Belanja: <b>${formatRupiah(totalAll)}</b>`,
+      `------------------------------------------`,
+      `Pilih salah satu bahan di bawah untuk mengubah rinciannya (Nama, Toko, Qty, atau Harga):`,
+    ];
+
+    await safeEditMessageText(ctx, headerLines.join("\n"), {
+      parse_mode: "HTML",
+      reply_markup: buildExpenseItemListKeyboard(expenseId, items),
+    });
+  });
+
+  // [🔍 Kartu Detail Bahan Belanja (Tab 05)]
+  bCtx.bot.callbackQuery(/^v:exp_it:(.+):(\d+)$/, async (ctx) => {
+    if (await bCtx.isCallerMember(ctx.from?.id)) {
+      return ctx.answerCallbackQuery({
+        text: "⛔ Akses Ditolak: Rincian transaksi hanya dapat diakses oleh Admin.",
+        show_alert: true,
+      });
+    }
+    const expenseId = ctx.match[1];
+    const rowIndex = parseInt(ctx.match[2], 10);
+    await ctx.answerCallbackQuery();
+
+    const item = await googleSheetsService.getExpenseItemByRow(bCtx.unitConfig.spreadsheetId, rowIndex);
+    if (!item) {
+      await ctx.reply("⚠️ Bahan belanja tidak ditemukan pada baris tersebut.");
+      return;
+    }
+
+    const detailText = [
+      `📦 <b>RINCIAN BAHAN BELANJA (Tab 05)</b>`,
+      `Nota: <code>${escapeHtml(item.expenseId || expenseId)}</code> (Baris ${rowIndex})`,
+      `------------------------------------------`,
+      `• <b>Uraian Bahan:</b> <b>${escapeHtml(item.itemName)}</b>`,
+      `• <b>Nama Toko / Supplier:</b> ${escapeHtml(item.supplier || "-")}`,
+      `• <b>Kuantitas:</b> <b>${item.qty} ${escapeHtml(item.unit)}</b>`,
+      `• <b>Harga Satuan:</b> <b>${formatRupiah(item.price)}</b>`,
+      `• <b>Total Belanja:</b> <b>${formatRupiah(item.total)}</b>`,
+      `------------------------------------------`,
+      `Pilih data yang ingin Anda ubah:`,
+    ].join("\n");
+
+    await safeEditMessageText(ctx, detailText, {
+      parse_mode: "HTML",
+      reply_markup: buildExpenseItemActionKeyboard(item.expenseId || expenseId, rowIndex, item.itemName),
+    });
+  });
+
+  // [✏️ Trigger Pengubahan Field Bahan Belanja]
+  bCtx.bot.callbackQuery(/^v:exp_act:(.+):(\d+):(name|supplier|qty|price)$/, async (ctx) => {
+    const userId = ctx.from?.id;
+    if (await bCtx.isCallerMember(userId)) {
+      return ctx.answerCallbackQuery({
+        text: "⛔ Akses Dibatasi: Pengubahan rincian belanja hanya dapat dilakukan oleh Admin.",
+        show_alert: true,
+      });
+    }
+    const expenseId = ctx.match[1];
+    const rowIndex = parseInt(ctx.match[2], 10);
+    const field = ctx.match[3] as "name" | "supplier" | "qty" | "price";
+
+    const item = await googleSheetsService.getExpenseItemByRow(bCtx.unitConfig.spreadsheetId, rowIndex);
+    if (!item) {
+      return ctx.answerCallbackQuery({ text: "⚠️ Bahan tidak ditemukan.", show_alert: true });
+    }
+
+    await ctx.answerCallbackQuery();
+    const state = bCtx.getState(userId!);
+    state.editingExpenseItem = {
+      expenseId: item.expenseId || expenseId,
+      rowIndex,
+      field,
+      itemName: item.itemName,
+      unit: item.unit,
+    };
+
+    let promptGuide = "";
+    if (field === "name") {
+      promptGuide = `Nama bahan saat ini: <b>${escapeHtml(item.itemName)}</b>\n\n` +
+        `Ketik nama / uraian bahan baru (contoh: <code>Ayam Broiler Potong</code>):`;
+    } else if (field === "supplier") {
+      promptGuide = `Nama toko / rekanan saat ini: <b>${escapeHtml(item.supplier || "-")}</b>\n\n` +
+        `Ketik nama toko / rekanan baru (contoh: <code>Toko Berkah Sentral</code>):`;
+    } else if (field === "qty") {
+      promptGuide = `Kuantitas saat ini: <b>${item.qty} ${escapeHtml(item.unit)}</b>\n\n` +
+        `Ketik angka kuantitas baru (contoh: <code>150</code> atau <code>25.5</code>):`;
+    } else {
+      promptGuide = `Harga satuan saat ini: <b>${formatRupiah(item.price)}</b>\n\n` +
+        `Ketik harga baru per ${escapeHtml(item.unit)} (contoh: <code>35000</code> atau <code>35.000</code>):`;
+    }
+
+    const fieldLabel = field === "name" ? "NAMA BAHAN" : field === "supplier" ? "NAMA TOKO / REKANAN" : field === "qty" ? "KUANTITAS" : "HARGA SATUAN";
+    const promptText = [
+      `✏️ <b>UBAH ${fieldLabel}</b>`,
+      `Bahan: <b>${escapeHtml(item.itemName)}</b> (Nota: <code>${escapeHtml(item.expenseId || expenseId)}</code>)`,
+      `------------------------------------------`,
+      promptGuide,
+    ].join("\n");
+
+    const promptMsg = await ctx.reply(promptText, {
+      parse_mode: "HTML",
+      reply_markup: new InlineKeyboard().text("❌ Batalkan", `v:exp_it:${expenseId}:${rowIndex}`),
+    });
+    state.promptMsgId = promptMsg.message_id;
   });
 
   // [🗑️ Tombol Hapus Transaksi (Konfirmasi Cascading In-Place)]

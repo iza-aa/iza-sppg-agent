@@ -181,14 +181,14 @@ export function registerTextRouterHandler(bCtx: BotContext) {
 
     // Instant Member Management Trigger via text "anggota", "staf", "member", "daftar anggota", "kelola anggota", etc.
     const memberMatch = text.match(/^(?:\/?(?:anggota|staf|staff|member|daftarmember|daftaranggota|kelolaanggota|kelolastaf|hapusanggota|cabutakses)|(?:daftar|kelola|lihat|cek|hapus|cabut)\s+(?:anggota|staf|staff|member)|anggota|staf|staff|member)$/i);
-    if (memberMatch && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
+    if (memberMatch && !state.editingPagu && !state.editingExpenseItem && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
       await handleRevokeMemberCommand(bCtx, ctx);
       return;
     }
 
     // Instant Users Directory Trigger via text "users", "user", "daftar user", "semua user", "admin", "daftar admin", etc.
     const usersMatch = text.match(/^(?:\/?(?:users?|daftarpengguna|pengguna|admins?|daftarsemua)|(?:daftar|semua|lihat|cek|list)\s+(?:users?|pengguna|admins?)|users?|pengguna)$/i);
-    if (usersMatch && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
+    if (usersMatch && !state.editingPagu && !state.editingExpenseItem && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
       await handleListUsersCommand(bCtx, ctx);
       return;
     }
@@ -196,7 +196,7 @@ export function registerTextRouterHandler(bCtx: BotContext) {
     // Instant Role Change Trigger via natural text:
     // e.g. "ubah peran 7324629422 jadi anggota", "ubah role 7324629422 member", "jadikan member 7324629422", "promosikan 7324629422 admin"
     const isRoleTrigger = /^(?:\/?(?:ubahperan|changerole|setrole|gantiperan)|(?:ubah|ganti|set)\s+(?:peran|role|status)|(?:jadikan|promosikan|turunkan|angkat))\b/i.test(text.trim());
-    if (isRoleTrigger && !state.editingPagu && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
+    if (isRoleTrigger && !state.editingPagu && !state.editingExpenseItem && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
       const remainder = text.replace(/^(?:\/?(?:ubahperan|changerole|setrole|gantiperan)|(?:ubah|ganti|set)\s+(?:peran|role|status)|(?:jadikan|promosikan|turunkan|angkat))\b/i, "").trim();
       (ctx as any).match = remainder;
       await handleRoleChangeCommand(bCtx, ctx);
@@ -205,7 +205,7 @@ export function registerTextRouterHandler(bCtx: BotContext) {
 
     // Instant Pagu Trigger via text "pagu", "edit pagu", "ubah pagu", "edit pagu II005", etc.
     const paguMatch = text.match(/^(?:\/pagu|\/editpagu|(?:edit|ubah|kelola|lihat|buka)\s+pagu|pagu)(?:\s+([A-Za-z0-9\/\-_]+))?$/i);
-    if (paguMatch && !state.editingPagu && !state.editingField && !state.editingTransactionId) {
+    if (paguMatch && !state.editingPagu && !state.editingExpenseItem && !state.editingField && !state.editingTransactionId) {
       if (await bCtx.isCallerMember(userId)) {
         await bCtx.notifyMemberRestricted(ctx, "kelola pagu anggaran dapur");
         return;
@@ -385,6 +385,115 @@ export function registerTextRouterHandler(bCtx: BotContext) {
         reply_markup: buildPaguItemEditConfirmKeyboard(orderNo, rowIndex, field, parsedValue),
       });
       state.activeDraftMsgId = confirmMsg.message_id;
+      return;
+    }
+
+    // 1c. If currently editing Expense Item Detail in Tab 05 (05_RINCIAN_PENGELUARAN)
+    if (state.editingExpenseItem) {
+      if (await bCtx.isCallerMember(userId)) {
+        state.editingExpenseItem = null;
+        await ctx.reply(
+          "⛔ <b>Akses Dibatasi</b>\n\nPengubahan rincian belanja hanya dapat dilakukan oleh Admin atau Super Admin.",
+          { parse_mode: "HTML" }
+        );
+        return;
+      }
+
+      const { expenseId, rowIndex, field, itemName, unit } = state.editingExpenseItem;
+      state.editingExpenseItem = null;
+
+      await ctx.deleteMessage().catch(() => {});
+      if (state.promptMsgId) {
+        await ctx.api.deleteMessage(chatId, state.promptMsgId).catch(() => {});
+        state.promptMsgId = undefined;
+      }
+
+      const callerName = ctx.from?.first_name || "Admin";
+      const updates: {
+        itemName?: string;
+        supplier?: string;
+        qty?: number;
+        unit?: string;
+        price?: number;
+      } = {};
+
+      let fieldNameDisplay = "";
+      let displayValue = "";
+
+      if (field === "qty") {
+        fieldNameDisplay = "Kuantitas";
+        const cleanNum = parseFloat(text.replace(/,/g, ".").replace(/[^\d.]/g, ""));
+        if (isNaN(cleanNum) || cleanNum <= 0) {
+          await ctx.reply("⚠️ Kuantitas tidak valid. Pembaruan rincian belanja dibatalkan.", { parse_mode: "HTML" });
+          return;
+        }
+        updates.qty = cleanNum;
+        displayValue = `${cleanNum} ${unit || ""}`.trim();
+      } else if (field === "price") {
+        fieldNameDisplay = "Harga Satuan";
+        const cleanNum = parseInt(text.replace(/[^\d]/g, ""), 10);
+        if (isNaN(cleanNum) || cleanNum <= 0) {
+          await ctx.reply("⚠️ Harga tidak valid. Pembaruan rincian belanja dibatalkan.", { parse_mode: "HTML" });
+          return;
+        }
+        updates.price = cleanNum;
+        displayValue = formatRupiah(cleanNum);
+      } else if (field === "supplier") {
+        fieldNameDisplay = "Toko / Supplier";
+        if (!text || text.length < 2) {
+          await ctx.reply("⚠️ Nama toko/supplier tidak valid. Pembaruan dibatalkan.", { parse_mode: "HTML" });
+          return;
+        }
+        updates.supplier = text.trim();
+        displayValue = text.trim();
+      } else if (field === "name") {
+        fieldNameDisplay = "Nama Bahan Belanja";
+        if (!text || text.length < 2) {
+          await ctx.reply("⚠️ Nama bahan tidak valid. Pembaruan dibatalkan.", { parse_mode: "HTML" });
+          return;
+        }
+        updates.itemName = text.trim();
+        displayValue = text.trim();
+      }
+
+      await bCtx.withTyping(ctx, async () => {
+        const result = await googleSheetsService.updateExpenseItemDetail(
+          bCtx.unitConfig.spreadsheetId,
+          expenseId,
+          rowIndex,
+          updates,
+          callerName
+        );
+
+        if (result.success) {
+          const updated = result.updatedItem;
+          const successText = [
+            `✅ <b>Berhasil Memperbarui Rincian Bahan Belanja!</b>`,
+            `Unit: <b>${escapeHtml(bCtx.unitConfig.name)}</b>`,
+            `Nota: <code>${escapeHtml(expenseId)}</code> (Baris ${rowIndex})`,
+            `------------------------------------------`,
+            `• <b>Bahan:</b> <b>${escapeHtml(updated?.itemName || itemName)}</b>`,
+            `• <b>Perubahan:</b> ${fieldNameDisplay} ➔ <b>${escapeHtml(displayValue)}</b>`,
+            `• <b>Subtotal Item Baru:</b> <b>${formatRupiah(updated?.total || 0)}</b>`,
+            `• <b>Total Nota Belanja Baru:</b> <b>${formatRupiah(result.newTotal || 0)}</b>`,
+            `------------------------------------------`,
+            `Data pada <b>Tab 05</b>, <b>Tab 04</b>, dan <b>Tab 06</b> telah otomatis diselaraskan.`,
+          ].join("\n");
+
+          await ctx.reply(successText, {
+            parse_mode: "HTML",
+            reply_markup: new InlineKeyboard()
+              .text("✏️ Ubah Bagian Lain", `v:exp_it:${expenseId}:${rowIndex}`)
+              .row()
+              .text("📋 Lihat Semua Bahan", `v:exp_items:${expenseId}`)
+              .text("🔍 Detail Nota", `v:trx:view:${expenseId}`),
+          });
+        } else {
+          await ctx.reply(`❌ Gagal memperbarui rincian belanja: ${escapeHtml(result.message)}`, {
+            parse_mode: "HTML",
+          });
+        }
+      });
       return;
     }
 

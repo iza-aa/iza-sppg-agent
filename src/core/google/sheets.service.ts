@@ -434,6 +434,26 @@ export class GoogleSheetsService {
     return this.expense.getExpenseItems(spreadsheetId, expenseId);
   }
 
+  async getExpenseItemByRow(spreadsheetId: string, rowIndex: number) {
+    return this.expense.getExpenseItemByRow(spreadsheetId, rowIndex);
+  }
+
+  async updateExpenseItemDetail(
+    spreadsheetId: string,
+    expenseId: string,
+    itemRowIndex: number,
+    updates: {
+      itemName?: string;
+      supplier?: string;
+      qty?: number;
+      unit?: string;
+      price?: number;
+    },
+    updatedBy = "Admin"
+  ) {
+    return this.expense.updateExpenseItemDetail(spreadsheetId, expenseId, itemRowIndex, updates, updatedBy);
+  }
+
   async getPaguOrders(spreadsheetId: string): Promise<PaguOrderSummary[]> {
     return this.pagu.getPaguOrders(spreadsheetId);
   }
