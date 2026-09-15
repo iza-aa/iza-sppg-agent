@@ -20,9 +20,9 @@
   3. `MBG - SPPG 3`: `1-YbHkTZQeeZ5KCRKq4GXES9ApqRUNlXhe0zgi_LnEII`
   4. `MBG - Master Dashboard`: `1Bjxue57nLpH-nrwXxH2uh-CZoPWTK_JKZ5YMWgwZSbM`
 - **Telegram Bot Tokens**:
-  - Bot 1 (SPPG Patila): `8941228271:AAE3tjTjgIm00V9cPLezev_8rkpMiKAMqL4`
-  - Bot 2 (SPPG Unit 2): `8832930054:AAEAQncT1G8vR9VKVZOIe3Wrb-ck3IYj418`
-  - Bot 3 (SPPG Unit 3): `8973187995:AAGnFfyk97tiuHfdGtFxeFNwRXeiQOo--2c`
+  - Bot 1 (SPPG Patila): `your_bot_token_patila_here`
+  - Bot 2 (SPPG Unit 2): `your_bot_token_unit2_here`
+  - Bot 3 (SPPG Unit 3): `your_bot_token_unit3_here`
 
 ---
 

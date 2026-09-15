@@ -60,9 +60,9 @@ Gulir ke bawah ke bagian **Environment Variables**, lalu masukkan variabel-varia
 | `LOG_LEVEL` | `info` |
 | `TELEGRAM_SUPER_ADMIN_ID` | `7546537134` |
 | `TELEGRAM_ADMIN_IDS` | `7546537134,7591684041` |
-| `TELEGRAM_BOT_TOKEN_PATILA` | `8941228271:AAE3tjTjgIm00V9cPLezev_8rkpMiKAMqL4` |
-| `TELEGRAM_BOT_TOKEN_UNIT2` | `8832930054:AAEAQncT1G8vR9VKVZOIe3Wrb-ck3IYj418` |
-| `TELEGRAM_BOT_TOKEN_UNIT3` | `8973187995:AAGnFfyk97tiuHfdGtFxeFNwRXeiQOo--2c` |
+| `TELEGRAM_BOT_TOKEN_PATILA` | `your_bot_token_patila_here` |
+| `TELEGRAM_BOT_TOKEN_UNIT2` | `your_bot_token_unit2_here` |
+| `TELEGRAM_BOT_TOKEN_UNIT3` | `your_bot_token_unit3_here` |
 | `SUPABASE_URL` | `https://ikqlyniyyfdtlyfdkmmv.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | *(Paste Service Role Key Supabase Anda)* |
 | `GOOGLE_DRIVE_FOLDER_ID` | `1T6iFdrOj7_y8XJiQ941KTmDkOfhwfHeR` |
