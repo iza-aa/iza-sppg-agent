@@ -355,15 +355,42 @@ export class MetaAgent {
       }
     }
 
+    // 0. Pagu Modification: e.g. "ubah bahan ayam jadi 220 ekor pada II005", "tambah bahan kol 55 kg @ 12000 ke pagu II005"
+    const hasPaguActionVerb = /\b(ubah|ngubah|mengubah|ganti|mengganti|edit|revisi|koreksi|tambah|nambah|menambah|tambahkan|menambahkan|masukkan|input|sisip|sisipkan|salah|harusnya|keliru|bukan|pindah)\b/i.test(lower);
+    const isQuestion = /^(?:cara|gimana|bagaimana)\b/i.test(lower) || lower.includes("?") || lower.includes("gimana") || lower.includes("bagaimana");
+    const isExplicitExpense = (lower.includes("pengeluaran") || lower.includes("belanja")) && !lower.includes("pagu") && !lower.includes("po");
+    const isPaguModificationText =
+      !isQuestion &&
+      !isExplicitExpense &&
+      hasPaguActionVerb && (
+        /\b(pagu|rincian|kuantitas|qty|harga|satuan|bahan|item)\b/i.test(lower) ||
+        /\b(?:SPPG\d*[-_])?(?:IH|II)\d+/i.test(lower) ||
+        /\b\d{2}\/\d{2}\/\d{2}\/\d{2}\b/.test(lower) ||
+        /\bpo\b/i.test(lower)
+      );
+
+    if (isPaguModificationText) {
+      const paguMod = await parsePaguModificationFromText(text);
+      if (paguMod) {
+        return { type: "PAGU_MODIFICATION", request: paguMod };
+      }
+    }
+
     // 1. Edit Transaction: e.g. "edit EI002 nominal 500000", "ubah EI002 jadi 500rb", or "edit ei006"
     const hasEditVerb = /\b(?:edit|ubah|ganti|koreksi|revisi)\b/i.test(lower);
     const explicitTrxId = text.match(/\b((?:SPPG\d*[-_])?(?:IH|II|EH|EI|TRX)\d+)\b/i);
 
     if (hasEditVerb && explicitTrxId) {
       const transactionId = explicitTrxId[1];
+      const isExpenseId = /^(?:SPPG\d*[-_])?(?:EH|EI|TRX)\d+/i.test(transactionId);
 
-      // Check if specifically asking for rincian bahan
-      if (/\b(?:rincian|detail|daftar\s+bahan|bahan)\b/i.test(lower)) {
+      // Check if specifically asking to view/list rincian bahan of an expense
+      const isListingExpenseItems = isExpenseId && (
+        /\b(?:rincian|detail|daftar\s+bahan)\b/i.test(lower) ||
+        /^(?:edit|ubah|lihat|buka)\s+rincian/i.test(lower)
+      ) && !/\b(?:jadi|menjadi|sebanyak|harga|@|\d+\s*(?:kg|ekor|ikat|biji|bungkus|ball|bal|jerigen|liter|btl|botol|karung|ons|gram))\b/i.test(lower);
+
+      if (isListingExpenseItems) {
         return { type: "EXPENSE_ITEMS", expenseId: transactionId };
       }
 
@@ -435,26 +462,6 @@ export class MetaAgent {
             return { type: "EDIT_TRANSACTION", transactionId, newAmount };
           }
         }
-      }
-    }
-
-    const hasPaguActionVerb = /\b(ubah|ngubah|mengubah|ganti|mengganti|edit|revisi|koreksi|tambah|nambah|menambah|tambahkan|menambahkan|masukkan|input|sisip|sisipkan|salah|harusnya|keliru|bukan|pindah)\b/i.test(lower);
-    const isQuestion = /^(?:cara|gimana|bagaimana)\b/i.test(lower) || lower.includes("?") || lower.includes("gimana") || lower.includes("bagaimana");
-    const isExplicitExpense = (lower.includes("pengeluaran") || lower.includes("belanja")) && !lower.includes("pagu") && !lower.includes("po");
-    const isPaguModificationText =
-      !isQuestion &&
-      !isExplicitExpense &&
-      hasPaguActionVerb && (
-        /\b(pagu|rincian|kuantitas|qty|harga|satuan|bahan|item)\b/i.test(lower) ||
-        /\b(?:SPPG\d*[-_])?(?:IH|II)\d+/i.test(lower) ||
-        /\b\d{2}\/\d{2}\/\d{2}\/\d{2}\b/.test(lower) ||
-        /\bpo\b/i.test(lower)
-      );
-
-    if (isPaguModificationText) {
-      const paguMod = await parsePaguModificationFromText(text);
-      if (paguMod) {
-        return { type: "PAGU_MODIFICATION", request: paguMod };
       }
     }
 
