@@ -19,6 +19,50 @@ export interface PaguCandidate {
   status: string;
 }
 
+export function computeRekapMarginStatus(
+  rekapRowNum: number,
+  targetQty: number,
+  unit: string,
+  fulfilledQty: number,
+  fulfilledTotal: number,
+  hasInvoice: boolean
+): string {
+  if (!hasInvoice || fulfilledTotal <= 0) {
+    return `=IF(L${rekapRowNum}=""; "🟡 MENUNGGU INVOICE"; IF(N${rekapRowNum}>0; "🟢 HEMAT"; IF(N${rekapRowNum}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`;
+  }
+
+  if (targetQty > 0 && fulfilledQty < targetQty) {
+    return `🟠 BELUM LENGKAP (${fulfilledQty}/${targetQty} ${unit || "unit"})`;
+  }
+
+  // Procurement complete or surplus
+  return `=IF(N${rekapRowNum}>0; "🟢 HEMAT"; IF(N${rekapRowNum}=0; "🟢 PAS"; "🔴 OVER BUDGET"))`;
+}
+
+export function extractFulfilledQtyFromRekapRow(
+  row: any[],
+  isNewLayout = true
+): { fulfilledQty: number; fulfilledTotal: number; hasInvoice: boolean } {
+  const invoiceTotal = parseCurrencyNumber(isNewLayout ? row[11] : row[9]);
+  const invoicePrice = parseCurrencyNumber(isNewLayout ? row[10] : row[8]);
+  const statusStr = String((isNewLayout ? (row[14] || row[13]) : row[12]) || "").trim();
+  const expId = String((isNewLayout ? row[2] : row[1]) || "").trim();
+
+  const hasInvoice = (invoiceTotal > 0) || (expId !== "" && expId !== "-");
+
+  let fulfilledQty = 0;
+  const belumMatch = statusStr.match(/BELUM LENGKAP \((\d+(?:\.\d+)?)\//i);
+  if (belumMatch) {
+    fulfilledQty = parseFloat(belumMatch[1]) || 0;
+  } else if (invoiceTotal > 0 && invoicePrice > 0) {
+    fulfilledQty = Math.round(invoiceTotal / invoicePrice);
+  } else if (hasInvoice && invoiceTotal > 0) {
+    fulfilledQty = parseCurrencyNumber(isNewLayout ? row[6] : row[4]);
+  }
+
+  return { fulfilledQty, fulfilledTotal: invoiceTotal, hasInvoice };
+}
+
 export class MarginSheetsService {
   constructor(
     private clientProvider: SheetsClientProvider,
@@ -126,7 +170,7 @@ export class MarginSheetsService {
     try {
       const rekapRes = await client.spreadsheets.values.get({
         spreadsheetId,
-        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:I`,
+        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:O`,
       });
       const rekapRows = rekapRes.data.values || [];
       const cleanOrder = orderNo.trim();
@@ -149,20 +193,57 @@ export class MarginSheetsService {
 
       for (let idx = 0; idx < rekapRows.length; idx++) {
         const r = rekapRows[idx];
-        const rOrder = String(r[0] || "").trim();
+        const rOrderNo = String(r[0] || "").trim();
+        const rTrxId = String(r[1] || "").trim();
         const rItem = String(r[5] || r[3] || "").toLowerCase().trim();
 
-        if (rOrder === cleanOrder && (rItem === cleanOrigName || cleanOrigName.includes(rItem) || rItem.includes(cleanOrigName))) {
+        const orderMatches =
+          !cleanOrder ||
+          cleanOrder === "-" ||
+          rOrderNo.toLowerCase() === cleanOrder.toLowerCase() ||
+          rTrxId.toLowerCase() === cleanOrder.toLowerCase();
+
+        const itemMatches =
+          rItem === cleanOrigName || cleanOrigName.includes(rItem) || rItem.includes(cleanOrigName);
+
+        if (orderMatches && itemMatches) {
           const rekapRowNum = idx + 3;
-          await client.spreadsheets.values.update({
+          const batchUpdates: { range: string; values: any[][] }[] = [
+            {
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!${targetColLetter}${rekapRowNum}`,
+              values: [[newValue]],
+            },
+          ];
+
+          // If Qty (Col G) or Satuan (Col H) or Price (Col I) or Item Name (Col F) changed, also re-evaluate Col O (Status)
+          if (targetColLetter === "G" || targetColLetter === "H" || targetColLetter === "I") {
+            const targetQty = targetColLetter === "G" ? parseCurrencyNumber(newValue) : parseCurrencyNumber(r[6]);
+            const unit = targetColLetter === "H" ? String(newValue).trim() : String(r[7] || "").trim();
+            const { fulfilledQty, fulfilledTotal, hasInvoice } = extractFulfilledQtyFromRekapRow(r, true);
+            const statusVal = computeRekapMarginStatus(
+              rekapRowNum,
+              targetQty,
+              unit,
+              fulfilledQty,
+              fulfilledTotal,
+              hasInvoice
+            );
+            batchUpdates.push({
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${rekapRowNum}`,
+              values: [[statusVal]],
+            });
+          }
+
+          await client.spreadsheets.values.batchUpdate({
             spreadsheetId,
-            range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!${targetColLetter}${rekapRowNum}`,
-            valueInputOption: "USER_ENTERED",
-            requestBody: { values: [[newValue]] },
+            requestBody: {
+              valueInputOption: "USER_ENTERED",
+              data: batchUpdates,
+            },
           });
           logger.info(
             { orderNo, origItemName, targetColLetter, rekapRowNum, newValue },
-            "Cascade-synced direct edit from Tab 03 to Tab 06"
+            "Cascade-synced direct edit from Tab 03 to Tab 06 and recomputed status"
           );
           return true;
         }
@@ -171,6 +252,83 @@ export class MarginSheetsService {
     } catch (err: any) {
       logger.warn({ err: err?.message, orderNo, origItemName }, "Error in cascadePaguRincianChangeToRekapMargin");
       return false;
+    }
+  }
+
+  /**
+   * Scans Tab 06_MARGIN and automatically reconciles/fixes any stale or inconsistent status values
+   * (e.g. where fulfilledQty >= targetQty but status is still BELUM LENGKAP, or where targetQty ratio is outdated).
+   */
+  async reconcileRekapMarginStatuses(
+    spreadsheetId: string
+  ): Promise<{ fixedCount: number; details: string[] }> {
+    const client = await this.getClient();
+    const details: string[] = [];
+    try {
+      const res = await client.spreadsheets.values.get({
+        spreadsheetId,
+        range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:O`,
+      });
+      const rows = res.data.values || [];
+      const batchUpdates: { range: string; values: any[][] }[] = [];
+
+      for (let idx = 0; idx < rows.length; idx++) {
+        const row = rows[idx];
+        const rowNum = idx + 3; // 1-based
+        const itemName = String(row[5] || "").trim();
+        const targetQty = parseCurrencyNumber(row[6]);
+        const unit = String(row[7] || "").trim();
+        const currentStatus = String(row[14] || "").trim();
+
+        const { fulfilledQty, fulfilledTotal, hasInvoice } = extractFulfilledQtyFromRekapRow(row, true);
+        const expectedStatus = computeRekapMarginStatus(
+          rowNum,
+          targetQty,
+          unit,
+          fulfilledQty,
+          fulfilledTotal,
+          hasInvoice
+        );
+
+        // Check if current status needs updating
+        let needsUpdate = false;
+        if (expectedStatus.startsWith("=") && currentStatus.includes("BELUM LENGKAP")) {
+          // It was marked BELUM LENGKAP but is actually complete!
+          needsUpdate = true;
+          details.push(`Row ${rowNum} (${itemName}): '${currentStatus}' -> formula '${expectedStatus}'`);
+        } else if (expectedStatus.startsWith("🟠 BELUM LENGKAP")) {
+          if (currentStatus !== expectedStatus) {
+            needsUpdate = true;
+            details.push(`Row ${rowNum} (${itemName}): '${currentStatus}' -> '${expectedStatus}'`);
+          }
+        } else if (!hasInvoice && currentStatus && !currentStatus.includes("MENUNGGU INVOICE") && !currentStatus.startsWith("=")) {
+          needsUpdate = true;
+          details.push(`Row ${rowNum} (${itemName}): reset to waiting invoice`);
+        }
+
+        if (needsUpdate) {
+          batchUpdates.push({
+            range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${rowNum}`,
+            values: [[expectedStatus]],
+          });
+        }
+      }
+
+      if (batchUpdates.length > 0) {
+        await client.spreadsheets.values.batchUpdate({
+          spreadsheetId,
+          requestBody: {
+            valueInputOption: "USER_ENTERED",
+            data: batchUpdates,
+          },
+        });
+        logger.info({ spreadsheetId, fixedCount: batchUpdates.length }, "Reconciled Tab 06 statuses successfully");
+      }
+
+      return { fixedCount: batchUpdates.length, details };
+    } catch (err: any) {
+      logger.warn({ err: err?.message, spreadsheetId }, "Error reconciling Tab 06 statuses");
+      return { fixedCount: 0, details };
     }
   }
 

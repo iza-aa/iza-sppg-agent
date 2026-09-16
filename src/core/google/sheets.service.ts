@@ -274,6 +274,7 @@ export class GoogleSheetsService {
       await this.clientProvider.ensureHeadersAndFormulas(spreadsheetId, unitName, forceReset);
       await this.clientProvider.applyBandingToMissingSheets(spreadsheetId);
       await this.expense.backfillRincianPengeluaranIfEmpty(spreadsheetId);
+      await this.margin.reconcileRekapMarginStatuses(spreadsheetId).catch(() => {});
       this.clientProvider.markInitialized(spreadsheetId);
     } catch (err: any) {
       logger.warn({ err: err?.message || err, spreadsheetId }, "Note during 5-tab verification");
@@ -494,6 +495,12 @@ export class GoogleSheetsService {
     newValue: any
   ): Promise<boolean> {
     return this.margin.cascadeRincianPengeluaranChangeToRekapMargin(spreadsheetId, orderNo, origItemName, colIndex, newValue);
+  }
+
+  async reconcileRekapMarginStatuses(
+    spreadsheetId: string
+  ): Promise<{ fixedCount: number; details: string[] }> {
+    return this.margin.reconcileRekapMarginStatuses(spreadsheetId);
   }
 
   async findPaguItemByQuery(spreadsheetId: string, orderRef?: string, itemName?: string): Promise<FindPaguItemResult> {

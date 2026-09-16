@@ -9,6 +9,7 @@ import { MasterSyncService, MasterAuditLogEntry } from "./master-sync.service.js
 import { getWibTimestamp, getWibShortTimestamp, formatWibDisplay } from "../../utils/date-time.js";
 import { formatRupiah } from "../../telegram/formatter.js";
 import { cleanOrderNo } from "../../document-parser/image.parser.js";
+import { computeRekapMarginStatus, extractFulfilledQtyFromRekapRow } from "./margin-sheets.service.js";
 
 export interface PaguOrderSummary {
   orderNo: string;
@@ -504,54 +505,78 @@ export class PaguSheetsService {
         });
       }
 
-      // 2. Cascade updates to 05_REKAP_MARGIN
+      // 2. Cascade updates to Tab 06 (06_MARGIN)
       try {
         const rekapRes = await client.spreadsheets.values.get({
           spreadsheetId,
-          range: `'${SHEET_NAMES.REKAP_MARGIN}'!A2:G`,
+          range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!A3:O`,
         });
         const rekapRows = rekapRes.data.values || [];
         const cleanOrder = orderNo.trim();
         const cleanOrigName = origItemName.toLowerCase().trim();
+        const cleanItemName = (updates.itemName || origItemName).toLowerCase().trim();
         const rekapBatchUpdates: { range: string; values: any[][] }[] = [];
 
         for (let idx = 0; idx < rekapRows.length; idx++) {
           const r = rekapRows[idx];
-          const rOrder = String(r[0] || "").trim();
-          const rItem = String(r[3] || "").toLowerCase().trim();
+          const rOrderNo = String(r[0] || "").trim(); // Col A: No SPPG Ref
+          const rTrxId = String(r[1] || "").trim();   // Col B: ID Pendapatan
+          const rItem = String(r[5] || "").toLowerCase().trim(); // Col F: Uraian Bahan
 
-          if (rOrder === cleanOrder && (rItem === cleanOrigName || (updates.itemName && rItem === updates.itemName.toLowerCase().trim()))) {
-            const rekapRowNum = idx + 2; // header is row 1
-            if (updates.supplier !== undefined) {
-              rekapBatchUpdates.push({
-                range: `'${SHEET_NAMES.REKAP_MARGIN}'!C${rekapRowNum}`,
-                values: [[updates.supplier]],
-              });
-            }
-            if (updates.itemName !== undefined) {
-              rekapBatchUpdates.push({
-                range: `'${SHEET_NAMES.REKAP_MARGIN}'!D${rekapRowNum}`,
-                values: [[updates.itemName]],
-              });
-            }
-            if (updates.qty !== undefined) {
-              rekapBatchUpdates.push({
-                range: `'${SHEET_NAMES.REKAP_MARGIN}'!E${rekapRowNum}`,
-                values: [[updates.qty]],
-              });
-            }
-            if (updates.unit !== undefined) {
-              rekapBatchUpdates.push({
-                range: `'${SHEET_NAMES.REKAP_MARGIN}'!F${rekapRowNum}`,
-                values: [[updates.unit]],
-              });
-            }
-            if (updates.price !== undefined) {
-              rekapBatchUpdates.push({
-                range: `'${SHEET_NAMES.REKAP_MARGIN}'!G${rekapRowNum}`,
-                values: [[updates.price]],
-              });
-            }
+          const orderMatches =
+            !cleanOrder ||
+            cleanOrder === "-" ||
+            rOrderNo.toLowerCase() === cleanOrder.toLowerCase() ||
+            rTrxId.toLowerCase() === cleanOrder.toLowerCase() ||
+            (currentItem.transactionId && rTrxId.toLowerCase() === currentItem.transactionId.toLowerCase().trim());
+
+          const itemMatches =
+            rItem === cleanOrigName ||
+            cleanOrigName.includes(rItem) ||
+            rItem.includes(cleanOrigName) ||
+            rItem === cleanItemName;
+
+          if (orderMatches && itemMatches) {
+            const rekapRowNum = idx + 3; // header is row 1 & 2, data starts row 3
+            const newSupplier = updates.supplier !== undefined ? updates.supplier : String(r[4] || "");
+            const newItemName = updates.itemName !== undefined ? updates.itemName : String(r[5] || "");
+            const newQty = updates.qty !== undefined ? updates.qty : parseCurrencyNumber(r[6]);
+            const newUnit = updates.unit !== undefined ? updates.unit : String(r[7] || "");
+            const newPrice = updates.price !== undefined ? updates.price : parseCurrencyNumber(r[8]);
+
+            // Update Col E..I (Supplier, Nama Bahan, Qty, Satuan, Harga Pagu)
+            rekapBatchUpdates.push({
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!E${rekapRowNum}:I${rekapRowNum}`,
+              values: [[newSupplier, newItemName, newQty, newUnit, newPrice]],
+            });
+
+            // Reapply formulas for Col J (Total Pagu), Col M (Presentasi), Col N (Margin Bersih)
+            rekapBatchUpdates.push({
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!J${rekapRowNum}`,
+              values: [[`=IF(OR(G${rekapRowNum}=""; I${rekapRowNum}=""); ""; G${rekapRowNum} * I${rekapRowNum})`]],
+            });
+            rekapBatchUpdates.push({
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!M${rekapRowNum}:N${rekapRowNum}`,
+              values: [[
+                `=IF(OR(I${rekapRowNum}=""; K${rekapRowNum}=""); ""; (I${rekapRowNum}-K${rekapRowNum})/I${rekapRowNum})`,
+                `=IF(L${rekapRowNum}=""; ""; J${rekapRowNum}-L${rekapRowNum})`,
+              ]],
+            });
+
+            // Recompute Status for Col O
+            const { fulfilledQty, fulfilledTotal, hasInvoice } = extractFulfilledQtyFromRekapRow(r, true);
+            const statusVal = computeRekapMarginStatus(
+              rekapRowNum,
+              newQty,
+              newUnit,
+              fulfilledQty,
+              fulfilledTotal,
+              hasInvoice
+            );
+            rekapBatchUpdates.push({
+              range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${rekapRowNum}`,
+              values: [[statusVal]],
+            });
             break;
           }
         }
@@ -564,10 +589,10 @@ export class PaguSheetsService {
               data: rekapBatchUpdates,
             },
           });
-          logger.info({ orderNo, itemName: origItemName }, "Cascaded Pagu item update to 05_REKAP_MARGIN");
+          logger.info({ orderNo, itemName: origItemName }, "Cascaded Pagu item update and recomputed status in 06_MARGIN");
         }
       } catch (rekapErr: any) {
-        logger.warn({ err: rekapErr?.message }, "Non-critical error cascading to 05_REKAP_MARGIN");
+        logger.warn({ err: rekapErr?.message }, "Non-critical error cascading to 06_MARGIN");
       }
 
       // 3. Update Supabase if available
