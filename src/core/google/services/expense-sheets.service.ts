@@ -1043,6 +1043,10 @@ export class ExpenseSheetsService {
 
         const newAccumulatedQty = prevFulfilledQty + (item.qty || 1);
         const newAccumulatedRealisasi = prevRealisasi + itemTotal;
+        const paguPrice = parseCurrencyNumber(isNewLayout ? row[8] : row[6]);
+        const paguTotal = targetQty * paguPrice;
+        const rowUnit = String((isNewLayout ? row[7] : row[5]) || unit).trim();
+        const isSameUnit = !item.unit || !rowUnit || item.unit.trim().toLowerCase() === rowUnit.trim().toLowerCase();
 
         const batchUpdates: { range: string; values: any[][] }[] = [];
         if (isNewLayout) {
@@ -1066,7 +1070,7 @@ export class ExpenseSheetsService {
             ]],
           });
 
-          if (targetQty > 0 && newAccumulatedQty < targetQty) {
+          if (isSameUnit && targetQty > 0 && newAccumulatedQty < targetQty && (paguTotal <= 0 || newAccumulatedRealisasi <= paguTotal)) {
             const statusText = `🟠 BELUM LENGKAP (${newAccumulatedQty}/${targetQty} ${unit})`;
             batchUpdates.push({
               range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${actualRow}`,
@@ -1080,7 +1084,7 @@ export class ExpenseSheetsService {
             });
           }
         } else {
-          if (targetQty > 0 && newAccumulatedQty < targetQty) {
+          if (isSameUnit && targetQty > 0 && newAccumulatedQty < targetQty && (paguTotal <= 0 || newAccumulatedRealisasi <= paguTotal)) {
             const statusText = `🟠 BELUM LENGKAP (${newAccumulatedQty}/${targetQty} ${unit})`;
             batchUpdates.push({
               range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!I${actualRow}:J${actualRow}`,
@@ -1887,6 +1891,10 @@ export class ExpenseSheetsService {
 
         const newAccumulatedQty = Math.max(0, prevFulfilledQty - (deletedItem.qty || 1));
         const newAccumulatedRealisasi = Math.max(0, prevRealisasi - deletedItem.total);
+        const paguPrice = parseCurrencyNumber(isNewLayout ? row[8] : row[6]);
+        const paguTotal = targetQty * paguPrice;
+        const rowUnit = String((isNewLayout ? row[7] : row[5]) || (deletedItem.unit || "unit")).trim();
+        const isSameUnit = !deletedItem.unit || !rowUnit || deletedItem.unit.trim().toLowerCase() === rowUnit.trim().toLowerCase();
 
         const batchUpdates: { range: string; values: any[][] }[] = [];
         if (isNewLayout) {
@@ -1904,7 +1912,7 @@ export class ExpenseSheetsService {
               range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!O${actualRow}`,
               values: [["🟡 MENUNGGU INVOICE"]],
             });
-          } else if (targetQty > 0 && newAccumulatedQty < targetQty) {
+          } else if (isSameUnit && targetQty > 0 && newAccumulatedQty < targetQty && (paguTotal <= 0 || newAccumulatedRealisasi <= paguTotal)) {
             const statusText = `🟠 BELUM LENGKAP (${newAccumulatedQty}/${targetQty} ${deletedItem.unit || "unit"})`;
             batchUpdates.push({
               range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!K${actualRow}:L${actualRow}`,
@@ -1935,7 +1943,7 @@ export class ExpenseSheetsService {
               range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!M${actualRow}`,
               values: [["🟡 MENUNGGU INVOICE"]],
             });
-          } else if (targetQty > 0 && newAccumulatedQty < targetQty) {
+          } else if (isSameUnit && targetQty > 0 && newAccumulatedQty < targetQty && (paguTotal <= 0 || newAccumulatedRealisasi <= paguTotal)) {
             const statusText = `🟠 BELUM LENGKAP (${newAccumulatedQty}/${targetQty} ${deletedItem.unit || "unit"})`;
             batchUpdates.push({
               range: `'${SHEET_NAMES.PERBANDINGAN_MARGIN}'!I${actualRow}:J${actualRow}`,
@@ -2771,9 +2779,12 @@ export class ExpenseSheetsService {
         const newAccumulatedRealisasi = (!isSameExpenseRelink && existingPaguPrice > 0) ? (prevRealisasi + it.total) : it.total;
         const newAccumulatedQty = (!isSameExpenseRelink && existingPaguPrice > 0) ? (prevFulfilledQty + (it.qty || 1)) : (it.qty || 1);
 
+        const paguTotal = finalPaguPrice * targetQty;
+        const isSameUnit = !it.unit || !unit || it.unit.trim().toLowerCase() === unit.trim().toLowerCase();
+
         if (isNew) {
           let statusFormulaOrText: string;
-          if (targetQty > 0 && newAccumulatedQty < targetQty && existingPaguPrice > 0) {
+          if (isSameUnit && targetQty > 0 && newAccumulatedQty < targetQty && existingPaguPrice > 0 && newAccumulatedRealisasi <= paguTotal) {
             statusFormulaOrText = `🟠 BELUM LENGKAP (${newAccumulatedQty}/${targetQty} ${unit})`;
           } else {
             statusFormulaOrText = `=IF(N${r}>0; "🟢 HEMAT"; IF(N${r}=0; "🟢 PAS"; "🔴 OVER BUDGET"))`;
@@ -2807,7 +2818,7 @@ export class ExpenseSheetsService {
           }
         } else {
           let statusFormulaOrText: string;
-          if (targetQty > 0 && newAccumulatedQty < targetQty && existingPaguPrice > 0) {
+          if (isSameUnit && targetQty > 0 && newAccumulatedQty < targetQty && existingPaguPrice > 0 && newAccumulatedRealisasi <= paguTotal) {
             statusFormulaOrText = `🟠 BELUM LENGKAP (${newAccumulatedQty}/${targetQty} ${unit})`;
           } else {
             statusFormulaOrText = `=IF(K${r}>0; "🟢 HEMAT"; IF(K${r}=0; "🟢 PAS"; "🔴 OVER BUDGET"))`;
@@ -2883,6 +2894,7 @@ export class ExpenseSheetsService {
           `=IF(L${targetRow}=""; ""; J${targetRow}-L${targetRow})`,
           `=IF(L${targetRow}=""; "🟡 MENUNGGU INVOICE"; IF(N${targetRow}>0; "🟢 HEMAT"; IF(N${targetRow}=0; "🟢 PAS"; "🔴 OVER BUDGET")))`,
         ];
+        tab06Rows.push(newRow);
         await this.appendRowsSafely(spreadsheetId, SHEET_NAMES.PERBANDINGAN_MARGIN, [newRow]);
       }
     }
