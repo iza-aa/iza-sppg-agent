@@ -107,6 +107,19 @@ describe("1-Shot Conversational Pagu Modification", () => {
       }
     });
 
+    it("should classify 'ubah bahan ayam jadi 220 ekor pada II005' as PAGU_MODIFICATION instead of EXPENSE_ITEMS", async () => {
+      const prompt = "ubah bahan ayam jadi 220 ekor pada II005";
+      const intent = await metaAgent.classifyAndRoute(prompt, "SPPG Patila", "Ayah");
+
+      expect(intent.type).toBe("PAGU_MODIFICATION");
+      if (intent.type === "PAGU_MODIFICATION") {
+        expect(intent.request.orderRef).toBe("II005");
+        expect(intent.request.qty).toBe(220);
+        expect(intent.request.unit).toBe("ekor");
+        expect(intent.request.targetItemName?.toLowerCase()).toContain("ayam");
+      }
+    });
+
     it("should not misclassify purchase logs as pagu modification", async () => {
       const prompt = "beli telur 50000 di toko berkah";
       const intent = await metaAgent.classifyAndRoute(prompt, "SPPG Patila", "Ayah");
