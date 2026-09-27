@@ -44,13 +44,13 @@ export class MetaAgent {
     // Rekap / Margin / KPI
     if (
       lower === "rekap" ||
-      lower === "rekap harian" ||
-      lower === "rekap hari ini" ||
+      lower.startsWith("rekap") ||
       lower === "margin" ||
       lower === "keuangan" ||
-      lower.includes("rekap hari ini") ||
-      lower.includes("margin hari ini") ||
-      lower.includes("sisa margin")
+      lower.includes("rekap") ||
+      lower.includes("margin") ||
+      lower.includes("keuangan") ||
+      lower.includes("laba")
     ) {
       return { type: "GET_REKAP" };
     }

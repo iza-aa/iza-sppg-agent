@@ -383,8 +383,8 @@ export class GoogleSheetsService {
     return this.margin.getPaguCandidatesForCommodity(spreadsheetId, itemName);
   }
 
-  async getExecutiveKpi(spreadsheetId: string, orderNo?: string) {
-    return this.reporting.getExecutiveKpi(spreadsheetId, orderNo);
+  async getExecutiveKpi(spreadsheetId: string, orderNo?: string, periodMonth?: string) {
+    return this.reporting.getExecutiveKpi(spreadsheetId, orderNo, periodMonth);
   }
 
   async getExpensesForReport(spreadsheetId: string, datePrefix?: string) {
