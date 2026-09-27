@@ -20,7 +20,11 @@ export class ReportingService {
   /**
    * Retrieves live executive KPI summary calculated from operational tabs
    */
-  async getExecutiveKpi(spreadsheetId: string, orderNo?: string): Promise<{
+  async getExecutiveKpi(
+    spreadsheetId: string,
+    orderNo?: string,
+    periodMonth?: string
+  ): Promise<{
     totalPlafon: number;
     totalBelanja: number;
     marginBersih: number;
@@ -67,7 +71,14 @@ export class ReportingService {
           const rowOrder = String(row[0] || "").trim().toLowerCase();
           if (rowOrder !== targetOrder) return sum;
         }
-        const val = isLegacyIncome ? row[8] : (row[6] || row[5]);
+        if (periodMonth) {
+          const rowDate = String(row[2] || "").trim();
+          if (!rowDate.startsWith(periodMonth)) return sum;
+        }
+        const isMazhabEksekutif = /^\d{4}-\d{2}-\d{2}$/.test(String(row[2] || "").trim());
+        const val = isLegacyIncome
+          ? row[8]
+          : (isMazhabEksekutif ? row[5] : (parseAmount(row[5]) > 0 ? row[5] : (row[6] || row[5])));
         return sum + parseAmount(val);
       }, 0);
 
@@ -95,6 +106,10 @@ export class ReportingService {
         if (isFilterByOrder) {
           const rowOrder = String(row[0] || "").trim().toLowerCase();
           if (rowOrder !== targetOrder) return sum;
+        }
+        if (periodMonth) {
+          const rowDate = String(row[3] || "").trim();
+          if (!rowDate.startsWith(periodMonth)) return sum;
         }
         const isMazhabEksekutif = /^\d{4}-\d{2}-\d{2}$/.test(String(row[3] || "").trim());
         const val = isLegacyExpense ? row[8] : (isMazhabEksekutif ? row[6] : (row[7] ?? row[6] ?? row[5]));

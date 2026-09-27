@@ -9,6 +9,9 @@ describe("MetaAgent Fast-Path & Heuristic Intent Classifier", () => {
   it("should classify rekap and margin inquiries as GET_REKAP", async () => {
     expect(await metaAgent.classifyAndRoute("rekap")).toEqual({ type: "GET_REKAP" });
     expect(await metaAgent.classifyAndRoute("rekap hari ini")).toEqual({ type: "GET_REKAP" });
+    expect(await metaAgent.classifyAndRoute("rekap bulan kemarin")).toEqual({ type: "GET_REKAP" });
+    expect(await metaAgent.classifyAndRoute("rekap bulanan")).toEqual({ type: "GET_REKAP" });
+    expect(await metaAgent.classifyAndRoute("rekap bulan ini")).toEqual({ type: "GET_REKAP" });
     expect(await metaAgent.classifyAndRoute("margin")).toEqual({ type: "GET_REKAP" });
     expect(await metaAgent.classifyAndRoute("berapa sisa margin")).toEqual({ type: "GET_REKAP" });
   });

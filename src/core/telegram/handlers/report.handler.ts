@@ -24,18 +24,97 @@ export async function sendSheets(bCtx: BotContext, ctx: Context) {
   );
 }
 
-export async function sendRekap(bCtx: BotContext, ctx: Context) {
+export function detectPeriodFilter(rawText: string): { periodMonth?: string; periodLabel: string } {
+  const text = (rawText || "").toLowerCase();
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1; // 1-12
+  const monthNames = [
+    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  ];
+
+  // 1. "bulan kemarin" / "kemarin" / "lalu"
+  if (text.includes("kemarin") || text.includes("lalu")) {
+    const prevMonthDate = new Date(currentYear, currentMonth - 2, 1);
+    const y = prevMonthDate.getFullYear();
+    const m = String(prevMonthDate.getMonth() + 1).padStart(2, "0");
+    return {
+      periodMonth: `${y}-${m}`,
+      periodLabel: `Bulan Kemarin (${monthNames[prevMonthDate.getMonth()]} ${y})`,
+    };
+  }
+
+  // 2. "bulan ini" / "sekarang"
+  if (text.includes("bulan ini") || text.includes("sekarang") || text.includes("hari ini")) {
+    const m = String(currentMonth).padStart(2, "0");
+    return {
+      periodMonth: `${currentYear}-${m}`,
+      periodLabel: `Bulan Ini (${monthNames[currentMonth - 1]} ${currentYear})`,
+    };
+  }
+
+  // 3. Nama bulan spesifik
+  const indoMonths: Record<string, string> = {
+    januari: "01", jan: "01",
+    februari: "02", feb: "02",
+    maret: "03", mar: "03",
+    april: "04", apr: "04",
+    mei: "05",
+    juni: "06", jun: "06",
+    juli: "07", jul: "07",
+    agustus: "08", agt: "08", agu: "08",
+    september: "09", sep: "09",
+    oktober: "10", okt: "10",
+    november: "11", nov: "11",
+    desember: "12", des: "12",
+  };
+
+  for (const [mName, mNum] of Object.entries(indoMonths)) {
+    const regex = new RegExp(`\\b${mName}\\b`, "i");
+    if (regex.test(text)) {
+      const yearMatch = text.match(/\b(202\d)\b/);
+      const y = yearMatch ? yearMatch[1] : String(currentYear);
+      const mIdx = parseInt(mNum, 10) - 1;
+      return {
+        periodMonth: `${y}-${mNum}`,
+        periodLabel: `${monthNames[mIdx]} ${y}`,
+      };
+    }
+  }
+
+  return {
+    periodLabel: "Total Akumulasi",
+  };
+}
+
+export async function sendRekap(
+  bCtx: BotContext,
+  ctx: Context,
+  explicitPeriodMonth?: string,
+  explicitPeriodLabel?: string
+) {
   if (await bCtx.isCallerMember(ctx.from?.id)) {
     return bCtx.notifyMemberRestricted(ctx, "laporan rekapitulasi keuangan & margin laba");
   }
 
   await bCtx.withTyping(ctx, async () => {
-    const kpi = await googleSheetsService.getExecutiveKpi(bCtx.unitConfig.spreadsheetId);
+    const rawText = ctx.message?.text || "";
+    const periodInfo = explicitPeriodMonth
+      ? { periodMonth: explicitPeriodMonth, periodLabel: explicitPeriodLabel || explicitPeriodMonth }
+      : detectPeriodFilter(rawText);
+
+    const kpi = await googleSheetsService.getExecutiveKpi(
+      bCtx.unitConfig.spreadsheetId,
+      undefined,
+      periodInfo.periodMonth
+    );
     const sheetUrl = `https://docs.google.com/spreadsheets/d/${bCtx.unitConfig.spreadsheetId}/edit`;
 
     const rekapText = [
       `📊 <b>REKAP EKSEKUTIF SPPG MBG</b>`,
       `Unit: <b>${escapeHtml(bCtx.unitConfig.name)}</b>`,
+      `Periode: <b>${escapeHtml(periodInfo.periodLabel)}</b>`,
       `------------------------------------------`,
       `🟢 <b>Plafon Pendapatan</b> : ${formatRupiah(kpi.totalPlafon)}`,
       `🔴 <b>Realisasi Belanja</b>  : ${formatRupiah(kpi.totalBelanja)}`,
