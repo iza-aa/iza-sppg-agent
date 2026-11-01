@@ -52,7 +52,7 @@ GIT_SSH_COMMAND="ssh -i ~/Downloads/iza-key.pem" git push vps main
 rsync -avz -e "ssh -i ~/Downloads/iza-key.pem" dist/ heizaaa@VPS_IP>:/home/<user/mbg-assistant/dist/
 
 # 4. Restart proses PM2 di VPS
-ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_1 "pm2 restart mbg-assistant"
+ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_2 "pm2 restart mbg-assistant"
 ```
 
 ---
@@ -61,16 +61,16 @@ ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_1 "pm2 restart mbg-assistant"
 
 ### 1. Periksa Status PM2
 ```bash
-ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_1 "pm2 status"
+ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_2 "pm2 status"
 ```
 
 ### 2. Memeriksa Live Log Bot
 ```bash
 # Cek 50 baris terakhir log bot tanpa stream:
-ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_1 "pm2 logs mbg-assistant --lines 50 --nostream"
+ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_2 "pm2 logs mbg-assistant --lines 50 --nostream"
 
 # Follow log real-time:
-ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_1 "pm2 logs mbg-assistant"
+ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_2 "pm2 logs mbg-assistant"
 ```
 
 ### 3. Cek Health Check Endpoint Langsung
