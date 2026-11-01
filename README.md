@@ -5,6 +5,7 @@
 [![Grammy](https://img.shields.io/badge/Grammy-1.35-blueviolet.svg)](https://grammy.dev/)
 [![Google Sheets](https://img.shields.io/badge/Google%20Sheets-API%20v4-success.svg)](https://developers.google.com/sheets/api)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E.svg)](https://supabase.com/)
+[![Vitest](https://img.shields.io/badge/Tests-33%20Suites%20%7C%20213%20Passing-brightgreen.svg)](tests/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Sistem asisten operasional dan automasi pencatatan keuangan multi-bot Telegram untuk vendor mitra **Program Makanan Bergizi Gratis (MBG)** di bawah naungan **Badan Gizi Nasional (BGN)** Republik Indonesia.
@@ -125,7 +126,7 @@ npm install
 # 3. Siapkan file .env dan service-account.json (sesuai contoh di .env.example)
 cp .env.example .env
 
-# 4. Jalankan seluruh unit testing (7 test suites)
+# 4. Jalankan seluruh unit & integration testing (33 test suites, 213 test cases)
 npm test
 
 # 5. Kompilasi TypeScript

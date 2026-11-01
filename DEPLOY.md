@@ -13,7 +13,7 @@ Dokumen ini adalah **satu-satunya rujukan resmi deployment** untuk sistem **MBG 
 
 | Parameter | Konfigurasi Produksi |
 | :--- | :--- |
-| **Server Host / IP** | `103.150.191.121` |
+| **Server Host / IP** | `103.89.7.139` |
 | **SSH User** | `heizaaa` |
 | **SSH Private Key (Mac)** | `~/Downloads/iza-key.pem` |
 | **Remote Directory** | `/home/heizaaa/mbg-assistant` |
@@ -22,7 +22,7 @@ Dokumen ini adalah **satu-satunya rujukan resmi deployment** untuk sistem **MBG 
 | **Entrypoint Script** | `dist/supervisor.js` |
 | **Node.js Memory Limit** | `--max-old-space-size=350` |
 | **Health Server Port** | `8080` (HTTP Health & Keep-Warm) |
-| **Direct Git Remote** | `vps` (`ssh://heizaaa@103.150.191.121/home/heizaaa/mbg-assistant`) |
+| **Direct Git Remote** | `vps` (`ssh://heizaaa@103.89.7.139/home/heizaaa/mbg-assistant`) |
 
 ---
 
@@ -49,10 +49,10 @@ npm run build
 GIT_SSH_COMMAND="ssh -i ~/Downloads/iza-key.pem" git push vps main
 
 # 3. Sinkronkan folder /dist hasil build lokal ke VPS
-rsync -avz -e "ssh -i ~/Downloads/iza-key.pem" dist/ heizaaa@103.150.191.121:/home/heizaaa/mbg-assistant/dist/
+rsync -avz -e "ssh -i ~/Downloads/iza-key.pem" dist/ heizaaa@103.89.7.139:/home/heizaaa/mbg-assistant/dist/
 
 # 4. Restart proses PM2 di VPS
-ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 restart mbg-assistant"
+ssh -i ~/Downloads/iza-key.pem heizaaa@103.89.7.139 "pm2 restart mbg-assistant"
 ```
 
 ---
@@ -61,21 +61,21 @@ ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 restart mbg-assistan
 
 ### 1. Periksa Status PM2
 ```bash
-ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 status"
+ssh -i ~/Downloads/iza-key.pem heizaaa@103.89.7.139 "pm2 status"
 ```
 
 ### 2. Memeriksa Live Log Bot
 ```bash
 # Cek 50 baris terakhir log bot tanpa stream:
-ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 logs mbg-assistant --lines 50 --nostream"
+ssh -i ~/Downloads/iza-key.pem heizaaa@103.89.7.139 "pm2 logs mbg-assistant --lines 50 --nostream"
 
 # Follow log real-time:
-ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 logs mbg-assistant"
+ssh -i ~/Downloads/iza-key.pem heizaaa@103.89.7.139 "pm2 logs mbg-assistant"
 ```
 
 ### 3. Cek Health Check Endpoint Langsung
 ```bash
-curl http://103.150.191.121:8080/health
+curl http://103.89.7.139:8080/health
 ```
 
 Contoh respon normal:

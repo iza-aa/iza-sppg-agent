@@ -8,7 +8,7 @@ set -e
 # Build must ALWAYS run locally, and dist/ is synced via rsync.
 # ==============================================================================
 
-VPS_HOST="103.150.191.121"
+VPS_HOST="103.89.7.139"
 VPS_USER="heizaaa"
 KEY_PATH="$HOME/Downloads/iza-key.pem"
 REMOTE_DIR="/home/heizaaa/mbg-assistant"
