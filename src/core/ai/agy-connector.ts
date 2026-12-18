@@ -7,7 +7,7 @@ import { geminiKeyManager } from "./gemini-client.js";
 import { aiCircuitBreaker } from "./circuit-breaker.js";
 import { staticConversationalReply } from "./static-fallback.js";
 import { logger } from "../utils/logger.js";
-import { getHomeDir } from "../utils/home-dir.js";
+import { getHomeDir, homeBinaryCandidates } from "../utils/home-dir.js";
 
 /**
  * High-performance Persistent In-Memory Agy Worker.
@@ -343,15 +343,11 @@ export class AgyConnector {
       return defaultPath;
     }
 
-    const homeDir = getHomeDir();
     const candidatePaths = [
       defaultPath,
       "/usr/local/bin/agy",
       "/usr/bin/agy",
-      path.join(homeDir, ".local", "bin", "agy"),
-      path.join(homeDir, ".gemini", "antigravity", "bin", "agy"),
-      path.join(homeDir, ".cargo", "bin", "agy"),
-      path.join(homeDir, ".npm-global", "bin", "agy"),
+      ...homeBinaryCandidates(getHomeDir(), "agy"),
     ];
 
     for (const p of candidatePaths) {

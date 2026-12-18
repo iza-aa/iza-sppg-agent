@@ -8,6 +8,15 @@ async function seedDummyData() {
 
   console.log("🚀 Memulai injeksi data dummy ke Supabase...");
 
+  // created_by merujuk sppg_users(id). Baris pemilik tidak lagi dibuat oleh migrasi
+  // (ID-nya data pribadi), jadi pastikan barisnya ada sebelum menyisipkan data dummy.
+  const { error: errOwner } = await supabase
+    .from("sppg_users")
+    .upsert({ id: userId, role: "super_admin", status: "active" }, { onConflict: "id" });
+  if (errOwner) {
+    throw new Error(`Gagal menyiapkan baris pemilik di sppg_users: ${errOwner.message}`);
+  }
+
   // 1. Injeksi 1 Pemasukan dari BGN (SPPG Order)
   const orderNo = "05/02/09/26";
   const orderDate = "2026-09-02";

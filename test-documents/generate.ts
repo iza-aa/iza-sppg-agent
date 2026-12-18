@@ -93,7 +93,7 @@ async function generateNotaPesananSppgPng() {
     <text x="150" y="560" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#334155">Mengetahui,</text>
     <text x="150" y="575" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#0F172A">Pejabat Pembuat Komitmen (PPK)</text>
     <text x="150" y="660" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#0F172A">( DR. AHMAD FAUZI, M.SI )</text>
-    <text x="150" y="675" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#64748B">NIP. 19820514 200801 1 007</text>
+    <text x="150" y="675" font-family="Arial, sans-serif" font-size="10" text-anchor="middle" fill="#64748B">NIP. 19800101 200001 1 001</text>
 
     <text x="650" y="560" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#334155">Luwu Utara, 12 September 2026</text>
     <text x="650" y="575" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#0F172A">Kepala SPPG Patila</text>
