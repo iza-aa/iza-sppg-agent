@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import fs from "fs";
 import path from "path";
+import { execFileSync } from "child_process";
 import { fileURLToPath } from "url";
 
 // ID Telegram pemilik adalah data pribadi: satu-satunya sumber yang sah adalah
@@ -8,12 +9,52 @@ import { fileURLToPath } from "url";
 const OWNER_ID_ENV = "PRIMARY_SUPER_ADMIN_ID";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+// src/config/env.ts membaca file .env setiap kali modulnya di-import. Di mesin yang
+// punya .env berisi nilai asli, tes "menolak start" dilewati oleh nilai dari file itu.
+// Di file ini pembacaan .env dimatikan: environment hanya berasal dari tes ini.
+vi.mock("dotenv", () => ({ default: { config: () => ({}) } }));
+
+// Variabel wajib selain ID pemilik: nilai dummy, berlaku hanya untuk file ini.
+const REQUIRED_DUMMIES = {
+  TELEGRAM_BOT_TOKEN_PATILA: "dummy-bot-token",
+  GOOGLE_DRIVE_FOLDER_ID: "dummy-folder-id",
+  GOOGLE_SHEET_ID_MASTER: "dummy-sheet-master",
+  GOOGLE_SHEET_ID_PATILA: "dummy-sheet-patila",
+  GEMINI_API_KEYS: "dummy-key-1",
+  SUPABASE_URL: "http://127.0.0.1:54321",
+  SUPABASE_SERVICE_ROLE_KEY: "dummy-service-role-key",
+};
+for (const [name, value] of Object.entries(REQUIRED_DUMMIES)) process.env[name] ??= value;
+
+const ORIGINAL_OWNER_ID = process.env[OWNER_ID_ENV];
+
 function* walk(dir: string): Generator<string> {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === "node_modules") continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) yield* walk(full);
     else yield full;
+  }
+}
+
+const GUARDED_DIRS = ["src", "scripts", "supabase"];
+
+/**
+ * File yang dilacak git di folder yang dijaga, karena itulah yang ikut ke repository.
+ * Tanpa git (mis. source tarball) kembali ke membaca isi folder.
+ */
+function guardedFiles(): string[] {
+  try {
+    const listed = execFileSync("git", ["ls-files", "--", ...GUARDED_DIRS], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    return listed
+      .split("\n")
+      .filter(Boolean)
+      .map((file) => path.join(ROOT, file));
+  } catch {
+    return GUARDED_DIRS.flatMap((dir) => [...walk(path.join(ROOT, dir))]);
   }
 }
 
@@ -26,8 +67,9 @@ async function loadWithEnv(value: string | undefined) {
 
 describe("Primary Super Admin", () => {
   afterEach(() => {
-    // Kembalikan nilai dummy bawaan tes agar file lain tidak terpengaruh.
-    process.env[OWNER_ID_ENV] = "100000001";
+    // Kembalikan environment seperti sebelum tes berjalan agar file lain tidak terpengaruh.
+    if (ORIGINAL_OWNER_ID === undefined) delete process.env[OWNER_ID_ENV];
+    else process.env[OWNER_ID_ENV] = ORIGINAL_OWNER_ID;
     vi.resetModules();
     vi.restoreAllMocks();
   });
@@ -75,7 +117,7 @@ describe("Primary Super Admin", () => {
     expect(await repo.isSuperAdmin(100000001)).toBe(false);
   });
 
-  it("refuses to start when PRIMARY_SUPER_ADMIN_ID is missing", async () => {
+  it("refuses to start when PRIMARY_SUPER_ADMIN_ID is missing, even with a .env file present", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(loadWithEnv(undefined)).rejects.toThrow("Invalid application environment configuration");
   });
@@ -87,12 +129,10 @@ describe("Primary Super Admin", () => {
 
   it("keeps account ids out of the source, the scripts and the migrations", () => {
     const hits: string[] = [];
-    for (const dir of ["src", "scripts", "supabase"]) {
-      for (const file of walk(path.join(ROOT, dir))) {
-        if (!/\.(ts|js|sh|sql)$/.test(file)) continue;
-        const text = fs.readFileSync(file, "utf8");
-        if (/(?<![\d.])\d{9,13}(?![\d.])/.test(text)) hits.push(path.relative(ROOT, file));
-      }
+    for (const file of guardedFiles()) {
+      if (!/\.(ts|js|sh|sql)$/.test(file)) continue;
+      const text = fs.readFileSync(file, "utf8");
+      if (/(?<![\d.])\d{9,13}(?![\d.])/.test(text)) hits.push(path.relative(ROOT, file));
     }
     expect(hits).toEqual([]);
   });
