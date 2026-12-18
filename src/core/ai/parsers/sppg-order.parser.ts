@@ -24,7 +24,7 @@ ATURAN EKSTRAKSI DOKUMEN:
    - "unit": Satuan bahan (KG, Jerigen, Rak, Ember, Biji, Keranjang, Bungkus, Ikat, Botol, Ekor)
    - "price": Harga satuan dalam Rupiah
    - "total_price": Total harga baris (qty * price)
-   - "supplier_target": Kolom Supplier jika tercantum (contoh: Toko Farhan, Ratna, Mas Pandu, Best Fruit, Hj Sumarno, Toko Barokah)
+   - "supplier_target": Kolom Supplier jika tercantum (contoh: Toko Farhan, Ratna, Mas Sugi, Best Fruit, Hj Sumarno, Toko Barokah)
 3. Total Anggaran:
    - "total_amount": Angka nominal total di baris Total paling bawah
 4. Penandatangan / Penanggung Jawab:

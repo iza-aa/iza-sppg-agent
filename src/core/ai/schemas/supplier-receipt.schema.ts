@@ -11,7 +11,7 @@ export const SupplierReceiptItemSchema = z.object({
 
 export const SupplierReceiptSchema = z.object({
   type: z.literal("expense").default("expense").describe("Selalu bernilai 'expense' karena ini pengeluaran belanja riil vendor"),
-  supplier_name: z.string().describe("Nama toko / supplier pasar (contoh: Hj Sumarno, Ayam Pasar, Mas Pandu)"),
+  supplier_name: z.string().describe("Nama toko / supplier pasar (contoh: Hj Sumarno, Ayam Pasar, Mas Sugi)"),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("Tanggal transaksi faktur YYYY-MM-DD"),
   receipt_no: z.string().optional().default("").describe("Nomor faktur, nomor nota, atau invoice supplier jika tertera di dokumen"),
   sppg_ref_no: z.string().optional().default("").describe("Nomor referensi SPPG terkait jika ada"),

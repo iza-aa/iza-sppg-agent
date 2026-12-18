@@ -2,7 +2,8 @@ import { SupabaseClient } from "@supabase/supabase-js";
 import { env } from "../../../config/env.js";
 import { logger } from "../../utils/logger.js";
 
-export const PRIMARY_SUPER_ADMIN_ID = 100000001;
+// ID Telegram pemilik bot dibaca dari environment agar tidak tertulis di repo.
+export const PRIMARY_SUPER_ADMIN_ID = env.PRIMARY_SUPER_ADMIN_ID;
 
 export interface SppgUser {
   id: number;
@@ -339,10 +340,10 @@ export class UserRepository {
     }
 
     if (telegramUserId === PRIMARY_SUPER_ADMIN_ID) {
+      // Pemilik dikenali sebagai Super Admin meski barisnya belum ada di database.
       return {
         id: PRIMARY_SUPER_ADMIN_ID,
-        username: "REDACTED",
-        first_name: "Heizaaa",
+        first_name: "Super Admin",
         role: "super_admin",
         status: "active",
       };

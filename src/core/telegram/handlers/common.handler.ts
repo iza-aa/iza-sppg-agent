@@ -2,6 +2,7 @@ import { Context } from "grammy";
 import crypto from "node:crypto";
 import type { BotContext } from "../types/bot-context.js";
 import { escapeHtml } from "../formatter.js";
+import { superAdminContactLabel } from "../../utils/super-admin-contact.js";
 import {
   buildStartQuickActionKeyboard,
   buildInviteRolePickerKeyboard,
@@ -48,7 +49,7 @@ export async function sendMyId(bCtx: BotContext, ctx: Context) {
         ? user?.role === "member"
           ? `<i>Akun Anda aktif khusus untuk mencatat pengeluaran belanja supplier unit ${escapeHtml(bCtx.unitConfig.name)}.</i>`
           : `<i>Akun Anda telah diverifikasi untuk mengelola unit ${escapeHtml(bCtx.unitConfig.name)}.</i>`
-        : `👉 <i>Hubungi Super Admin (REDACTED) untuk mendapatkan link undangan resmi.</i>`,
+        : `👉 <i>Hubungi Super Admin${superAdminContactLabel()} untuk mendapatkan link undangan resmi.</i>`,
   ];
 
   await ctx.reply(lines.join("\n"), { parse_mode: "HTML" });
@@ -185,7 +186,7 @@ export function registerCommonHandlers(bCtx: BotContext) {
 
       if (!invite) {
         await ctx.reply(
-          `⚠️ <b>Link undangan tidak valid atau sudah pernah digunakan.</b>\n\nSilakan minta Super Admin (REDACTED) untuk membuat link undangan baru via <code>/invite</code>.`,
+          `⚠️ <b>Link undangan tidak valid atau sudah pernah digunakan.</b>\n\nSilakan minta Super Admin${superAdminContactLabel()} untuk membuat link undangan baru via <code>/invite</code>.`,
           { parse_mode: "HTML" }
         );
         return;
@@ -277,7 +278,7 @@ export function registerCommonHandlers(bCtx: BotContext) {
       await ctx.reply(
         `⛔ <b>Akses Ditolak (Privat & Terbatas)</b>\n\n` +
         `Akun Telegram Anda (ID: <code>${ctx.from.id}</code>) belum terdaftar di sistem asisten MBG.\n\n` +
-        `👉 <i>Ketik /myid untuk melihat identitas Anda, atau hubungi Super Admin (REDACTED) untuk mendapatkan link undangan resmi.</i>`,
+        `👉 <i>Ketik /myid untuk melihat identitas Anda, atau hubungi Super Admin${superAdminContactLabel()} untuk mendapatkan link undangan resmi.</i>`,
         { parse_mode: "HTML" }
       );
       return;

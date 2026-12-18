@@ -1,9 +1,10 @@
 import { getSupabaseClient } from "../src/core/db/supabase.js";
+import { env } from "../src/config/env.js";
 
 async function seedDummyData() {
   const supabase = getSupabaseClient();
   const sppgId = "sppg_patila";
-  const userId = 100000001; // Super Admin Heizaaa
+  const userId = env.PRIMARY_SUPER_ADMIN_ID; // Super Admin utama, dari environment
 
   console.log("🚀 Memulai injeksi data dummy ke Supabase...");
 
@@ -53,11 +54,11 @@ async function seedDummyData() {
   console.log(`\n[2/3] Menambahkan 22 Rincian Item Bahan untuk Order ID: ${newOrder.id}...`);
 
   const dummyItems = [
-    { item_name: "Beras Premium", qty: 140, unit: "KG", price: 14500, total_price: 2030000, supplier_target: "Mas Pandu" },
+    { item_name: "Beras Premium", qty: 140, unit: "KG", price: 14500, total_price: 2030000, supplier_target: "Mas Sugi" },
     { item_name: "Daging Ayam Broiler", qty: 120, unit: "KG", price: 40000, total_price: 4800000, supplier_target: "Ayam Pasar" },
     { item_name: "Telur Ayam Ras", qty: 60, unit: "KG", price: 30000, total_price: 1800000, supplier_target: "Ayam Pasar" },
-    { item_name: "Daging Sapi Segar", qty: 35, unit: "KG", price: 135000, total_price: 4725000, supplier_target: "Mas Pandu" },
-    { item_name: "Ikan Tongkol Segar", qty: 50, unit: "KG", price: 32000, total_price: 1600000, supplier_target: "Mas Pandu" },
+    { item_name: "Daging Sapi Segar", qty: 35, unit: "KG", price: 135000, total_price: 4725000, supplier_target: "Mas Sugi" },
+    { item_name: "Ikan Tongkol Segar", qty: 50, unit: "KG", price: 32000, total_price: 1600000, supplier_target: "Mas Sugi" },
     { item_name: "Tempe Kedelai Murni", qty: 100, unit: "Papan", price: 5000, total_price: 500000, supplier_target: "Hj Sumarno" },
     { item_name: "Tahu Putih Segar", qty: 150, unit: "Potong", price: 2000, total_price: 300000, supplier_target: "Hj Sumarno" },
     { item_name: "Wortel Segar", qty: 45, unit: "KG", price: 18000, total_price: 810000, supplier_target: "Hj Sumarno" },
@@ -67,14 +68,14 @@ async function seedDummyData() {
     { item_name: "Buah Pisang Cavendish", qty: 80, unit: "Sisir", price: 25000, total_price: 2000000, supplier_target: "Best Fruit" },
     { item_name: "Buah Jeruk Manis", qty: 75, unit: "KG", price: 24000, total_price: 1800000, supplier_target: "Best Fruit" },
     { item_name: "Buah Semangka Merah", qty: 110, unit: "KG", price: 10000, total_price: 1100000, supplier_target: "Best Fruit" },
-    { item_name: "Minyak Goreng Sawit", qty: 40, unit: "Liter", price: 17500, total_price: 700000, supplier_target: "Mas Pandu" },
-    { item_name: "Gula Pasir Putih", qty: 25, unit: "KG", price: 18000, total_price: 450000, supplier_target: "Mas Pandu" },
-    { item_name: "Garam Beryodium", qty: 15, unit: "Bungkus", price: 6000, total_price: 90000, supplier_target: "Mas Pandu" },
+    { item_name: "Minyak Goreng Sawit", qty: 40, unit: "Liter", price: 17500, total_price: 700000, supplier_target: "Mas Sugi" },
+    { item_name: "Gula Pasir Putih", qty: 25, unit: "KG", price: 18000, total_price: 450000, supplier_target: "Mas Sugi" },
+    { item_name: "Garam Beryodium", qty: 15, unit: "Bungkus", price: 6000, total_price: 90000, supplier_target: "Mas Sugi" },
     { item_name: "Bawang Merah Super", qty: 20, unit: "KG", price: 38000, total_price: 760000, supplier_target: "Hj Sumarno" },
     { item_name: "Bawang Putih Kating", qty: 18, unit: "KG", price: 42000, total_price: 756000, supplier_target: "Hj Sumarno" },
     { item_name: "Cabai Merah Keriting", qty: 15, unit: "KG", price: 45000, total_price: 675000, supplier_target: "Hj Sumarno" },
-    { item_name: "Susu UHT MBG 200ml", qty: 500, unit: "Kotak", price: 5000, total_price: 2500000, supplier_target: "Mas Pandu" },
-    { item_name: "Kotak Kemasan MBG", qty: 500, unit: "Pcs", price: 1790, total_price: 895000, supplier_target: "Mas Pandu" },
+    { item_name: "Susu UHT MBG 200ml", qty: 500, unit: "Kotak", price: 5000, total_price: 2500000, supplier_target: "Mas Sugi" },
+    { item_name: "Kotak Kemasan MBG", qty: 500, unit: "Pcs", price: 1790, total_price: 895000, supplier_target: "Mas Sugi" },
   ];
 
   const orderItemsData = dummyItems.map((item) => ({
@@ -99,7 +100,7 @@ async function seedDummyData() {
   console.log(`✅ Berhasil insert ${insertedItems.length} item bahan ke sppg_order_items.`);
 
   // 3. Injeksi Beragam Pengeluaran Supplier ke sppg_supplier_expenses
-  console.log(`\n[3/3] Menambahkan 4 Pengeluaran Supplier Beragam (Ayam Pasar, Hj Sumarno, Best Fruit, Mas Pandu)...`);
+  console.log(`\n[3/3] Menambahkan 4 Pengeluaran Supplier Beragam (Ayam Pasar, Hj Sumarno, Best Fruit, Mas Sugi)...`);
 
   // Hapus data pengeluaran lama dengan ref ini agar idempotent
   await supabase
@@ -127,7 +128,7 @@ async function seedDummyData() {
       items_summary: "Tempe, Tahu, Wortel, Bayam, Buncis, Brokoli, Bawang Merah/Putih, Cabai",
       total_amount: 5250000, // Pagu 5.291.000 -> Hemat Rp 41.000
       drive_url: "https://drive.google.com/open?id=1x9_dummy_nota_hj_sumarno",
-      created_by: 100000004, // Ayah
+      created_by: userId,
     },
     {
       sppg_id: sppgId,
@@ -142,12 +143,12 @@ async function seedDummyData() {
     {
       sppg_id: sppgId,
       sppg_ref_no: orderNo,
-      supplier_name: "Mas Pandu",
+      supplier_name: "Mas Sugi",
       transaction_date: orderDate,
       items_summary: "Beras Premium, Daging Sapi Segar, Ikan Tongkol, Sembako & Minyak, Kemasan",
       total_amount: 12850000, // Pagu 12.790.000 -> Over budget Rp 60.000 (Daging sapi sedikit naik)
-      drive_url: "https://drive.google.com/open?id=1x9_dummy_nota_mas_pandu",
-      created_by: 100000004, // Ayah
+      drive_url: "https://drive.google.com/open?id=1x9_dummy_nota_mas_sugi",
+      created_by: userId,
     },
   ];
 

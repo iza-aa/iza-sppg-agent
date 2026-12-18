@@ -13,6 +13,13 @@ const EnvSchema = z.object({
   TELEGRAM_BOT_TOKEN_UNIT2: z.string().optional().default(""),
   TELEGRAM_BOT_TOKEN_UNIT3: z.string().optional().default(""),
   ALLOWED_TELEGRAM_USER_IDS: z.string().optional().default(""),
+  // Telegram ID pemilik bot (Super Admin utama): satu-satunya sumber yang sah, tidak tertulis di kode.
+  PRIMARY_SUPER_ADMIN_ID: z.coerce
+    .number()
+    .int("PRIMARY_SUPER_ADMIN_ID must be an integer")
+    .positive("PRIMARY_SUPER_ADMIN_ID must be a positive integer"),
+  // Handle Telegram untuk "hubungi Super Admin" di pesan bot (opsional).
+  SUPER_ADMIN_CONTACT: z.string().optional().default(""),
 
   GOOGLE_SERVICE_ACCOUNT_PATH: z.string().default("./service-account.json"),
   GOOGLE_SERVICE_ACCOUNT_BASE64: z.string().optional(),

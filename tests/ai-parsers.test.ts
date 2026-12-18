@@ -15,7 +15,7 @@ describe("AI Multimodal Parsers (Live Golden Schema Tests)", () => {
       items: [
         { no: 1, item_name: "Ayam", qty: 248, unit: "Ekor", price: 60000, total_price: 14880000, supplier_target: "Ayam Pasar" },
         { no: 2, item_name: "Minyak Kelapa Sawit", qty: 14, unit: "Jerigen", price: 125000, total_price: 1750000, supplier_target: "Hj Sumarno" },
-        { no: 3, item_name: "Tempe", qty: 105, unit: "KG", price: 15000, total_price: 1575000, supplier_target: "Mas Pandu" },
+        { no: 3, item_name: "Tempe", qty: 105, unit: "KG", price: 15000, total_price: 1575000, supplier_target: "Mas Sugi" },
         { no: 4, item_name: "Wortel", qty: 75, unit: "KG", price: 18000, total_price: 1350000, supplier_target: "Hj Sumarno" },
         { no: 5, item_name: "Kentang", qty: 80, unit: "KG", price: 18000, total_price: 1440000, supplier_target: "Hj Sumarno" },
         { no: 6, item_name: "Kelengkeng", qty: 15, unit: "Keranjang", price: 380000, total_price: 5700000, supplier_target: "Best Fruit" },
@@ -37,7 +37,7 @@ describe("AI Multimodal Parsers (Live Golden Schema Tests)", () => {
         { no: 22, item_name: "Jinten", qty: 0.5, unit: "KG", price: 150000, total_price: 75000, supplier_target: "Hj Sumarno" },
       ],
       total_amount: 29581000,
-      signed_by: "A. Alya Lestari AN, S.Pi",
+      signed_by: "A. Ayu Lestari AN, S.Pi",
     };
 
     const validated = SppgOrderSchema.parse(realPatilaData);

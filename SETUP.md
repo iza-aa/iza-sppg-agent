@@ -1,3 +1,11 @@
+> **Catatan 2026-12-19 - dua hal baru di konfigurasi.**
+> - `PRIMARY_SUPER_ADMIN_ID` (wajib): ID Telegram pemilik bot / Super Admin utama. ID ini tidak lagi
+>   tertulis di kode atau di migrasi database. Lihat ID Anda dengan `/myid`.
+> - `SUPER_ADMIN_CONTACT` (opsional): username Telegram pemilik, untuk pesan "hubungi Super Admin" di bot.
+> - `scripts/deploy.env`: setelan deploy VPS (lihat `DEPLOY.md`), disalin dari `scripts/deploy.env.example`.
+> Bila bagian di bawah catatan ini masih menampilkan ID Telegram, ID Google Drive/Sheet, atau alamat
+> server berupa nilai tertulis, anggap itu contoh: nilai asli hanya ada di `.env` Anda.
+
 # 🛠️ Panduan Setup & Deployment: MBG Assistant (BGN)
 
 Dokumen ini berisi panduan lengkap langkah-demi-langkah untuk menyiapkan, mengonfigurasi, dan mendeploy sistem asisten operasional **Makanan Bergizi Gratis (MBG)** di bawah naungan **Badan Gizi Nasional (BGN)**.
@@ -84,11 +92,11 @@ Menjalankan `mbg-assistant` di server Ubuntu bersama `wa-agent` dengan konsumsi 
    ```
 2. **Sinkronisasi Kode ke Server VPS:**
    ```bash
-   scp -i ~/Downloads/iza-key.pem -r dist package.json package-lock.json .env service-account.json REDACTED_EMAIL_1:~/mbg-assistant/
+   scp -i ~/Downloads/vps-key.pem -r dist package.json package-lock.json .env service-account.json heizaaa@<VPS_IP>:~/mbg-assistant/
    ```
 3. **Jalankan via PM2 di VPS:**
    ```bash
-   ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_1
+   ssh -i ~/Downloads/vps-key.pem heizaaa@<VPS_IP>
    cd ~/mbg-assistant
    npm install --omit=dev
    pm2 start dist/supervisor.js --name mbg-assistant

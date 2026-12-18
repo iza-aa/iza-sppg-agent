@@ -34,11 +34,11 @@ async function seedSpreadsheet() {
     signed_by: "Heizaaa (Ka. SPPG Patila)",
     notes: "Surat Pesanan Resmi BGN No. 05/02/09/26 untuk Menu Sehat Dapur Patila",
     items: [
-      { no: 1, item_name: "Beras Premium", qty: 140, unit: "KG", price: 14500, total_price: 2030000, supplier_target: "Mas Pandu", category: "Bahan Pokok" },
+      { no: 1, item_name: "Beras Premium", qty: 140, unit: "KG", price: 14500, total_price: 2030000, supplier_target: "Mas Sugi", category: "Bahan Pokok" },
       { no: 2, item_name: "Daging Ayam Broiler", qty: 120, unit: "KG", price: 40000, total_price: 4800000, supplier_target: "Ayam Pasar", category: "Protein Hewani" },
       { no: 3, item_name: "Telur Ayam Ras", qty: 60, unit: "KG", price: 30000, total_price: 1800000, supplier_target: "Ayam Pasar", category: "Protein Hewani" },
-      { no: 4, item_name: "Daging Sapi Segar", qty: 35, unit: "KG", price: 135000, total_price: 4725000, supplier_target: "Mas Pandu", category: "Protein Hewani" },
-      { no: 5, item_name: "Ikan Tongkol Segar", qty: 50, unit: "KG", price: 32000, total_price: 1600000, supplier_target: "Mas Pandu", category: "Protein Hewani" },
+      { no: 4, item_name: "Daging Sapi Segar", qty: 35, unit: "KG", price: 135000, total_price: 4725000, supplier_target: "Mas Sugi", category: "Protein Hewani" },
+      { no: 5, item_name: "Ikan Tongkol Segar", qty: 50, unit: "KG", price: 32000, total_price: 1600000, supplier_target: "Mas Sugi", category: "Protein Hewani" },
       { no: 6, item_name: "Tempe Kedelai Murni", qty: 100, unit: "Papan", price: 5000, total_price: 500000, supplier_target: "Hj Sumarno", category: "Protein Nabati" },
       { no: 7, item_name: "Tahu Putih Segar", qty: 150, unit: "Potong", price: 2000, total_price: 300000, supplier_target: "Hj Sumarno", category: "Protein Nabati" },
       { no: 8, item_name: "Wortel Segar", qty: 45, unit: "KG", price: 18000, total_price: 810000, supplier_target: "Hj Sumarno", category: "Sayuran Segar" },
@@ -48,14 +48,14 @@ async function seedSpreadsheet() {
       { no: 12, item_name: "Buah Pisang Cavendish", qty: 80, unit: "Sisir", price: 25000, total_price: 2000000, supplier_target: "Best Fruit", category: "Buah Segar" },
       { no: 13, item_name: "Buah Jeruk Manis", qty: 75, unit: "KG", price: 24000, total_price: 1800000, supplier_target: "Best Fruit", category: "Buah Segar" },
       { no: 14, item_name: "Buah Semangka Merah", qty: 110, unit: "KG", price: 10000, total_price: 1100000, supplier_target: "Best Fruit", category: "Buah Segar" },
-      { no: 15, item_name: "Minyak Goreng Sawit", qty: 40, unit: "Liter", price: 17500, total_price: 700000, supplier_target: "Mas Pandu", category: "Bahan Pokok" },
-      { no: 16, item_name: "Gula Pasir Putih", qty: 25, unit: "KG", price: 18000, total_price: 450000, supplier_target: "Mas Pandu", category: "Bahan Pokok" },
-      { no: 17, item_name: "Garam Beryodium", qty: 15, unit: "Bungkus", price: 6000, total_price: 90000, supplier_target: "Mas Pandu", category: "Bumbu Dapur" },
+      { no: 15, item_name: "Minyak Goreng Sawit", qty: 40, unit: "Liter", price: 17500, total_price: 700000, supplier_target: "Mas Sugi", category: "Bahan Pokok" },
+      { no: 16, item_name: "Gula Pasir Putih", qty: 25, unit: "KG", price: 18000, total_price: 450000, supplier_target: "Mas Sugi", category: "Bahan Pokok" },
+      { no: 17, item_name: "Garam Beryodium", qty: 15, unit: "Bungkus", price: 6000, total_price: 90000, supplier_target: "Mas Sugi", category: "Bumbu Dapur" },
       { no: 18, item_name: "Bawang Merah Super", qty: 20, unit: "KG", price: 38000, total_price: 760000, supplier_target: "Hj Sumarno", category: "Bumbu Dapur" },
       { no: 19, item_name: "Bawang Putih Kating", qty: 18, unit: "KG", price: 42000, total_price: 756000, supplier_target: "Hj Sumarno", category: "Bumbu Dapur" },
       { no: 20, item_name: "Cabai Merah Keriting", qty: 15, unit: "KG", price: 45000, total_price: 675000, supplier_target: "Hj Sumarno", category: "Bumbu Dapur" },
-      { no: 21, item_name: "Susu UHT MBG 200ml", qty: 500, unit: "Kotak", price: 5000, total_price: 2500000, supplier_target: "Mas Pandu", category: "Minuman Bergizi" },
-      { no: 22, item_name: "Kotak Kemasan MBG", qty: 500, unit: "Pcs", price: 1790, total_price: 895000, supplier_target: "Mas Pandu", category: "Perlengkapan" },
+      { no: 21, item_name: "Susu UHT MBG 200ml", qty: 500, unit: "Kotak", price: 5000, total_price: 2500000, supplier_target: "Mas Sugi", category: "Minuman Bergizi" },
+      { no: 22, item_name: "Kotak Kemasan MBG", qty: 500, unit: "Pcs", price: 1790, total_price: 895000, supplier_target: "Mas Sugi", category: "Perlengkapan" },
     ],
   };
 
@@ -158,11 +158,11 @@ async function seedSpreadsheet() {
   );
   console.log("✅ Faktur Best Fruit berhasil dicatat & dicocokkan!");
 
-  // 5. Realisasi Pengeluaran Supplier 4: Mas Pandu (Sembako & Daging Sapi)
-  console.log("\n[5/5] Menulis Realisasi Pengeluaran Supplier: Mas Pandu...");
+  // 5. Realisasi Pengeluaran Supplier 4: Mas Sugi (Sembako & Daging Sapi)
+  console.log("\n[5/5] Menulis Realisasi Pengeluaran Supplier: Mas Sugi...");
   const receiptPandu: SupplierReceipt = {
     type: "expense",
-    supplier_name: "Mas Pandu",
+    supplier_name: "Mas Sugi",
     date: "2026-09-02",
     sppg_ref_no: "05/02/09/26",
     subtotal: 13095000,
@@ -170,7 +170,7 @@ async function seedSpreadsheet() {
     tax: 0,
     total_amount: 13095000,
     payment_method: "Transfer BCA",
-    notes: "Faktur Toko Sembako Mas Pandu (Daging Sapi sedikit naik dari Rp 135rb ke Rp 138rb)",
+    notes: "Faktur Toko Sembako Mas Sugi (Daging Sapi sedikit naik dari Rp 135rb ke Rp 138rb)",
     items: [
       { item_name: "Beras Premium", qty: 140, unit: "KG", price: 14500, total_price: 2030000 },
       { item_name: "Daging Sapi Segar", qty: 35, unit: "KG", price: 138000, total_price: 4830000 }, // Over budget
@@ -185,11 +185,11 @@ async function seedSpreadsheet() {
   await googleSheetsService.recordSupplierExpense(
     spreadsheetId,
     receiptPandu,
-    "https://drive.google.com/open?id=1_dummy_nota_mas_pandu",
+    "https://drive.google.com/open?id=1_dummy_nota_mas_sugi",
     "Ayah",
-    "Nota Mas Pandu - Realisasi Rp 13.095.000"
+    "Nota Mas Sugi - Realisasi Rp 13.095.000"
   );
-  console.log("✅ Faktur Mas Pandu berhasil dicatat & dicocokkan!");
+  console.log("✅ Faktur Mas Sugi berhasil dicatat & dicocokkan!");
 
   console.log("\n🎉 SELURUH DATA DUMMY BERHASIL DIINJEKSI KE GOOGLE SHEETS SPPG PATILA!");
 }

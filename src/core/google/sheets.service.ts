@@ -263,7 +263,7 @@ export class GoogleSheetsService {
           values: [
             ["Ayam Pasar", "Ekor", "Protein Hewani"],
             ["Hj Sumarno", "KG", "Sayuran Segar"],
-            ["Mas Pandu", "Jerigen", "Bahan Pokok"],
+            ["Mas Sugi", "Jerigen", "Bahan Pokok"],
             ["Best Fruit", "Keranjang", "Buah Segar"],
           ],
         },

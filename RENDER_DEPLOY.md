@@ -1,9 +1,12 @@
+> **Catatan 2026-12-19:** tambahkan `PRIMARY_SUPER_ADMIN_ID` (ID Telegram pemilik bot, wajib) ke
+> environment variables di dashboard Render. Tanpa itu proses menolak start.
+
 # ⚠️ DEPRECATED - JANGAN DIGUNAKAN ⚠️
 
 > [!CAUTION]
 > **DOKUMEN INI SUDAH TIDAK DIGUNAKAN (DEPRECATED).**
 > Sistem MBG Assistant **TIDAK MENGGUNAKAN RENDER.COM**.
-> Server produksi resmi berjalan di **Dedicated Linux VPS (Biznet GIO: `VPS_IP`)**.
+> Server produksi resmi berjalan di **Dedicated Linux VPS (Biznet GIO: `<VPS_IP>`)**.
 > Silakan rujuk ke panduan resmi: **[`DEPLOY.md`](./DEPLOY.md)**.
 
 ---
@@ -63,9 +66,9 @@ Gulir ke bawah ke bagian **Environment Variables**, lalu masukkan variabel-varia
 | `TELEGRAM_BOT_TOKEN_PATILA` | `your_bot_token_patila_here` |
 | `TELEGRAM_BOT_TOKEN_UNIT2` | `your_bot_token_unit2_here` |
 | `TELEGRAM_BOT_TOKEN_UNIT3` | `your_bot_token_unit3_here` |
-| `SUPABASE_URL` | `https://PROJECT_REF.supabase.co` |
+| `SUPABASE_URL` | `https://<PROJECT_REF>.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | *(Paste Service Role Key Supabase Anda)* |
-| `GOOGLE_DRIVE_FOLDER_ID` | `<REDACTED_GOOGLE_DRIVE_FOLDER_ID>` |
+| `GOOGLE_DRIVE_FOLDER_ID` | `1DRIVEFOLDER000000000000000000000` |
 | `GOOGLE_SHEET_ID_PATILA` | `1SHEETPATILA00000000000000000000000000000000` |
 | `GOOGLE_SHEET_ID_UNIT2` | `1SHEETUNIT2000000000000000000000000000000000` |
 | `GOOGLE_SHEET_ID_UNIT3` | `1SHEETUNIT3000000000000000000000000000000000` |

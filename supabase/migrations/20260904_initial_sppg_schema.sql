@@ -95,7 +95,11 @@ CREATE TABLE IF NOT EXISTS sppg_invites (
 );
 CREATE INDEX IF NOT EXISTS idx_sppg_invites_code ON sppg_invites(code);
 
--- Pre-seed Super Admin Utama (REDACTED - ID: 100000001)
-INSERT INTO sppg_users (id, username, first_name, role, status)
-VALUES (100000001, 'REDACTED', 'Heizaaa', 'super_admin', 'active')
-ON CONFLICT (id) DO UPDATE SET role = 'super_admin', status = 'active';
+-- Super Admin utama TIDAK di-seed di sini: ID Telegram pemilik adalah data pribadi
+-- dan tidak boleh tertulis di repo. Bot tetap mengenal pemilik lewat
+-- PRIMARY_SUPER_ADMIN_ID di .env meski barisnya belum ada.
+-- Bila ingin baris pemilik tercatat di tabel, jalankan sekali di SQL Editor,
+-- ganti <ID_TELEGRAM_PEMILIK> dengan nilai yang sama seperti PRIMARY_SUPER_ADMIN_ID:
+--   INSERT INTO sppg_users (id, username, first_name, role, status)
+--   VALUES (<ID_TELEGRAM_PEMILIK>, '<username_telegram>', '<nama>', 'super_admin', 'active')
+--   ON CONFLICT (id) DO UPDATE SET role = 'super_admin', status = 'active';

@@ -7,6 +7,7 @@ import { geminiKeyManager } from "./gemini-client.js";
 import { aiCircuitBreaker } from "./circuit-breaker.js";
 import { staticConversationalReply } from "./static-fallback.js";
 import { logger } from "../utils/logger.js";
+import { getHomeDir } from "../utils/home-dir.js";
 
 /**
  * High-performance Persistent In-Memory Agy Worker.
@@ -88,7 +89,7 @@ export class AgyStreamWorker {
     this.isStarting = true;
     return new Promise<boolean>((resolve) => {
       try {
-        const homeDir = REDACTED || "/home/heizaaa";
+        const homeDir = getHomeDir();
         const extendedPath = `${process.env.PATH || ""}:/usr/local/bin:/usr/bin:/bin:${homeDir}/.local/bin:${homeDir}/.gemini/antigravity/bin:${homeDir}/.cargo/bin:${homeDir}/.npm-global/bin`;
 
         const args = [
@@ -342,7 +343,7 @@ export class AgyConnector {
       return defaultPath;
     }
 
-    const homeDir = REDACTED || "/home/heizaaa";
+    const homeDir = getHomeDir();
     const candidatePaths = [
       defaultPath,
       "/usr/local/bin/agy",
@@ -540,7 +541,7 @@ export class AgyConnector {
 
       return await new Promise<any>((resolve, reject) => {
         const prompt = `${systemPrompt}\n\nPeriksa file gambar/dokumen pada path: ${tempFilePath}. Ekstrak data dan kembalikan HANYA format JSON valid tanpa kata pengantar atau markdown block.`;
-        const homeDir = REDACTED || "/home/heizaaa";
+        const homeDir = getHomeDir();
         const extendedPath = `${process.env.PATH || ""}:/usr/local/bin:/usr/bin:/bin:${homeDir}/.local/bin:${homeDir}/.gemini/antigravity/bin`;
 
         const child = spawn(

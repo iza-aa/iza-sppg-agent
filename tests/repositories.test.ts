@@ -1,4 +1,5 @@
 import { describe, it, expect, afterAll } from "vitest";
+import { env } from "../src/config/env.js";
 import { getSupabaseClient } from "../src/core/db/supabase.js";
 import { UserRepository } from "../src/core/db/repositories/user.repository.js";
 import { PendingActionRepository } from "../src/core/db/repositories/pending-action.repository.js";
@@ -46,15 +47,17 @@ describe("Database Repositories & State Machine", () => {
     expect(updated?.status).toBe("SAVED");
   });
 
-  it("should recognize primary Super Admin 100000001 unconditionally", async () => {
-    const isSuper = await REDACTED);
-    const isAllowed = await REDACTED);
-    const user = await userRepo.isSuperAdmin(ownerId);
+  it("should recognize the configured primary Super Admin unconditionally", async () => {
+    // ID pemilik dibaca dari environment; nilai aslinya tidak tertulis di test.
+    const ownerId = env.PRIMARY_SUPER_ADMIN_ID;
+    const isSuper = await userRepo.isSuperAdmin(ownerId);
+    const isAllowed = await userRepo.isAllowed(ownerId);
+    const user = await userRepo.getUser(ownerId);
 
     expect(isSuper).toBe(true);
     expect(isAllowed).toBe(true);
+    expect(user?.id).toBe(ownerId);
     expect(user?.role).toBe("super_admin");
-    expect(user?.username).toBe("REDACTED");
   });
 
   it("should create single-use invite token and allow invitee to claim it", async () => {

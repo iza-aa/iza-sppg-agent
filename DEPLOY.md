@@ -1,3 +1,11 @@
+> **Catatan 2026-12-19 - alamat VPS tidak lagi disimpan di repo.**
+> `scripts/deploy.sh` sekarang membaca setelan deploy dari `scripts/deploy.env`:
+> salin `scripts/deploy.env.example` menjadi `scripts/deploy.env` lalu isi `VPS_HOST`, `VPS_USER`,
+> `KEY_PATH`, `REMOTE_DIR`, `PM2_NAME` (file itu diabaikan oleh git).
+> Sebelum deploy versi ini, tambahkan dulu `PRIMARY_SUPER_ADMIN_ID=<ID Telegram pemilik>` ke `.env`
+> di server: bot menolak start tanpa itu.
+> Bagian di bawah catatan ini yang masih menyebut alamat server atau ID tertulis angka sudah tidak berlaku.
+
 # 🚀 Panduan Deployment Produksi (Dedicated Linux VPS)
 
 Dokumen ini adalah **satu-satunya rujukan resmi deployment** untuk sistem **MBG Assistant (Badan Gizi Nasional)**.
@@ -13,16 +21,16 @@ Dokumen ini adalah **satu-satunya rujukan resmi deployment** untuk sistem **MBG 
 
 | Parameter | Konfigurasi Produksi |
 | :--- | :--- |
-| **Server Host / IP** | `VPS_IP` |
+| **Server Host / IP** | `<VPS_IP>` |
 | **SSH User** | `heizaaa` |
-| **SSH Private Key (Mac)** | `~/Downloads/iza-key.pem` |
-| **Remote Directory** | `/home/heizaaa/mbg-assistant` |
+| **SSH Private Key (Mac)** | `~/Downloads/vps-key.pem` |
+| **Remote Directory** | `/home/<user>/mbg-assistant` |
 | **Process Manager** | **PM2** |
 | **PM2 Process Name** | `mbg-assistant` |
 | **Entrypoint Script** | `dist/supervisor.js` |
 | **Node.js Memory Limit** | `--max-old-space-size=350` |
 | **Health Server Port** | `8080` (HTTP Health & Keep-Warm) |
-| **Direct Git Remote** | `vps` (`ssh://heizaaa@VPS_IP>/home/<user/mbg-assistant`) |
+| **Direct Git Remote** | `vps` (`ssh://heizaaa@<VPS_IP>/home/<user>/mbg-assistant`) |
 
 ---
 
@@ -46,13 +54,13 @@ npm run deploy
 npm run build
 
 # 2. Push commit source code ke repo VPS
-GIT_SSH_COMMAND="ssh -i ~/Downloads/iza-key.pem" git push vps main
+GIT_SSH_COMMAND="ssh -i ~/Downloads/vps-key.pem" git push vps main
 
 # 3. Sinkronkan folder /dist hasil build lokal ke VPS
-rsync -avz -e "ssh -i ~/Downloads/iza-key.pem" dist/ heizaaa@VPS_IP>:/home/<user/mbg-assistant/dist/
+rsync -avz -e "ssh -i ~/Downloads/vps-key.pem" dist/ heizaaa@<VPS_IP>:/home/<user>/mbg-assistant/dist/
 
 # 4. Restart proses PM2 di VPS
-ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_2 "pm2 restart mbg-assistant"
+ssh -i ~/Downloads/vps-key.pem heizaaa@<VPS_IP> "pm2 restart mbg-assistant"
 ```
 
 ---
@@ -61,21 +69,21 @@ ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_2 "pm2 restart mbg-assistant"
 
 ### 1. Periksa Status PM2
 ```bash
-ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_2 "pm2 status"
+ssh -i ~/Downloads/vps-key.pem heizaaa@<VPS_IP> "pm2 status"
 ```
 
 ### 2. Memeriksa Live Log Bot
 ```bash
 # Cek 50 baris terakhir log bot tanpa stream:
-ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_2 "pm2 logs mbg-assistant --lines 50 --nostream"
+ssh -i ~/Downloads/vps-key.pem heizaaa@<VPS_IP> "pm2 logs mbg-assistant --lines 50 --nostream"
 
 # Follow log real-time:
-ssh -i ~/Downloads/iza-key.pem REDACTED_EMAIL_2 "pm2 logs mbg-assistant"
+ssh -i ~/Downloads/vps-key.pem heizaaa@<VPS_IP> "pm2 logs mbg-assistant"
 ```
 
 ### 3. Cek Health Check Endpoint Langsung
 ```bash
-curl http://VPS_IP:8080/health
+curl http://<VPS_IP>:8080/health
 ```
 
 Contoh respon normal:
@@ -97,6 +105,6 @@ Contoh respon normal:
 
 ## 📁 File Rahasia di Server (DO NOT DELETE)
 
-File-file berikut berada di direktori server `/home/heizaaa/mbg-assistant/` dan tidak boleh ditimpa sembarangan:
+File-file berikut berada di direktori server `/home/<user>/mbg-assistant/` dan tidak boleh ditimpa sembarangan:
 1. `.env`: Berisi token Telegram bot, kredensial Supabase (`SUPABASE_SERVICE_ROLE_KEY`), Google Sheet IDs, Gemini API Keys.
 2. `service-account.json`: Kredensial Google Cloud Service Account untuk akses Google Drive & Google Sheets API.

@@ -3,17 +3,37 @@ set -e
 
 # ==============================================================================
 # MBG Assistant - VPS Production Deployment Script
-# Target: Linux VPS VPS_IP (Biznet GIO)
+# Target: Linux VPS (RAM 956MB)
 # NOTE: DO NOT run 'npm run build' on the VPS (RAM 956MB causes OOM).
 # Build must ALWAYS run locally, and dist/ is synced via rsync.
+#
+# Alamat VPS, user, path kunci SSH, dan folder remote TIDAK disimpan di repo.
+# Salin scripts/deploy.env.example menjadi scripts/deploy.env lalu isi
+# (scripts/deploy.env diabaikan oleh git). Lokasi lain bisa dipakai lewat
+# DEPLOY_ENV=/path/ke/file.
 # ==============================================================================
 
-REDACTED"
-VPS_USER="heizaaa"
-KEY_PATH="$HOME/Downloads/iza-key.pem"
-REMOTE_DIR="/home/heizaaa/mbg-assistant"
-PM2_NAME="mbg-assistant"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="${DEPLOY_ENV:-$SCRIPT_DIR/deploy.env}"
 
+if [ ! -f "$ENV_FILE" ]; then
+  echo "❌ Error: $ENV_FILE tidak ditemukan."
+  echo "   Salin scripts/deploy.env.example menjadi scripts/deploy.env, lalu isi VPS_HOST, VPS_USER, KEY_PATH, REMOTE_DIR, PM2_NAME."
+  exit 1
+fi
+
+set -a
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+set +a
+
+: "${VPS_HOST:?VPS_HOST belum diisi di $ENV_FILE}"
+: "${VPS_USER:?VPS_USER belum diisi di $ENV_FILE}"
+: "${KEY_PATH:?KEY_PATH belum diisi di $ENV_FILE}"
+: "${REMOTE_DIR:?REMOTE_DIR belum diisi di $ENV_FILE}"
+: "${PM2_NAME:=mbg-assistant}"
+
+# Sebelum deploy: bot menolak start tanpa PRIMARY_SUPER_ADMIN_ID di .env server.
 echo "🚀 [Deploy] Memulai proses deployment ke VPS ($VPS_HOST)..."
 
 # 1. Cek Kunci SSH

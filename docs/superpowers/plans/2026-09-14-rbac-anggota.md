@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 5.8, Grammy 1.35 (Telegram Bot), Vitest 3.0, Supabase JS, Google Sheets API.
 
-**Spec:** [`docs/superpowers/specs/2026-09-14-rbac-anggota-design.md`](file:///Users/heizaaa/Desktop/cdev/mbg-assistant/docs/superpowers/specs/2026-09-14-rbac-anggota-design.md)
+**Spec:** [`docs/superpowers/specs/2026-09-14-rbac-anggota-design.md`](file:///Users/<user>/Desktop/cdev/mbg-assistant/docs/superpowers/specs/2026-09-14-rbac-anggota-design.md)
 
 ## Global Constraints
 

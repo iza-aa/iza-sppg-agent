@@ -29,8 +29,7 @@ export async function handleListUsersCommand(bCtx: BotContext, ctx: Context): Pr
   const usersMap = new Map<number, any>();
   usersMap.set(PRIMARY_SUPER_ADMIN_ID, {
     id: PRIMARY_SUPER_ADMIN_ID,
-    username: "REDACTED",
-    first_name: "Heizaaa",
+    first_name: "Super Admin",
     role: "super_admin",
     status: "active",
   });
@@ -496,9 +495,9 @@ export async function handleRoleChangeCommand(bCtx: BotContext, ctx: Context): P
         `<b>Format:</b>\n` +
         `<code>/ubahperan &lt;Telegram_ID&gt; &lt;admin|member|anggota&gt;</code>\n\n` +
         `<b>Contoh:</b>\n` +
-        `• <code>/ubahperan 100000003 member</code> ➔ Jadikan M R sebagai Member\n` +
-        `• <code>/ubahperan 100000003 jadi anggota</code> ➔ Jadikan M R sebagai Member\n` +
-        `• <code>/ubahperan 100000003 admin</code> ➔ Kembalikan M R sebagai Admin\n\n` +
+        `• <code>/ubahperan 7123456 member</code> ➔ Jadikan pengguna tersebut sebagai Member\n` +
+        `• <code>/ubahperan 7123456 jadi anggota</code> ➔ Jadikan pengguna tersebut sebagai Member\n` +
+        `• <code>/ubahperan 7123456 admin</code> ➔ Kembalikan pengguna tersebut sebagai Admin\n\n` +
         `💡 <i>Tip: Anda juga bisa melihat ID dan mengubah peran via tombol interaktif di:</i>\n` +
         `• <code>/users</code> (Direktori Multi-Unit)\n` +
         `• <code>/kelolaanggota</code> (Kelola Unit Ini)`,

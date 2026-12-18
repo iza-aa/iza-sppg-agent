@@ -1,7 +1,7 @@
 import { Bot, Context } from "grammy";
 import type { SPPGUnitConfig } from "../../config/sppg.config.js";
 import { getSupabaseClient } from "../db/supabase.js";
-import { UserRepository } from "../db/repositories/user.repository.js";
+import { UserRepository, PRIMARY_SUPER_ADMIN_ID } from "../db/repositories/user.repository.js";
 import { PendingActionRepository } from "../db/repositories/pending-action.repository.js";
 import { logger } from "../utils/logger.js";
 import { escapeHtml, cleanMarkdownToTelegramHtml } from "./formatter.js";
@@ -239,7 +239,7 @@ export function createSppgBot(unitConfig: SPPGUnitConfig): Bot<Context> {
       (ctx as any)._activityLogged = true;
       const userId = ctx.from?.id || 0;
       const fullName = [ctx.from?.first_name, ctx.from?.last_name].filter(Boolean).join(" ");
-      const userName = fullName || ctx.from?.username || (userId === 100000001 ? "Heizaaa" : "Pengguna");
+      const userName = fullName || ctx.from?.username || (userId === PRIMARY_SUPER_ADMIN_ID ? "Super Admin" : "Pengguna");
       let role = "-";
       if (userId) {
         const u = await userRepo.getUser(userId).catch(() => null);

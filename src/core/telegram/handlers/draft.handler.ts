@@ -5,6 +5,7 @@ import { mediaVaultService, mediaBufferCache } from "../../storage/media-vault.s
 import { logger } from "../../utils/logger.js";
 import { cleanOrderNo } from "../../document-parser/image.parser.js";
 import { AdminNotifierService } from "../services/admin-notifier.service.js";
+import { PRIMARY_SUPER_ADMIN_ID } from "../../db/repositories/user.repository.js";
 import {
   renderSppgOrderDraftCard,
   renderSppgOrderItemsDetail,
@@ -545,7 +546,7 @@ export function registerDraftHandlers(bCtx: BotContext) {
 
     try {
       const callingUser = ctx.from ? await bCtx.userRepo.getUser(ctx.from.id) : null;
-      const recorderName = callingUser?.first_name || ctx.from?.first_name || (ctx.from?.id === 100000001 ? "Heizaaa" : "Petugas SPPG");
+      const recorderName = callingUser?.first_name || ctx.from?.first_name || (ctx.from?.id === PRIMARY_SUPER_ADMIN_ID ? "Super Admin" : "Petugas SPPG");
 
       // Lazy Upload: Upload file to Supabase Media Vault only upon confirmation
       let mediaUrl = draft.media_url || "";

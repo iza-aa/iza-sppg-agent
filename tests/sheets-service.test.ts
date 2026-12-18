@@ -20,7 +20,7 @@ describe("Google Sheets 5-Tab Engine", () => {
         { no: 2, item_name: "Minyak Kelapa Sawit", qty: 14, unit: "Jerigen", price: 125000, total_price: 1750000, supplier_target: "Hj Sumarno" },
       ],
       total_amount: 16630000,
-      signed_by: "A. Alya Lestari AN, S.Pi",
+      signed_by: "A. Ayu Lestari AN, S.Pi",
     };
 
     expect(mockOrder.items.length).toBe(2);

@@ -13,7 +13,7 @@
 
 **Tech Stack:** TypeScript, Google Sheets API v4, Node.js, Vitest/Jest test suites.
 
-**Spec:** [docs/superpowers/specs/2026-09-13-tab-06-po-filter-design.md](file:///Users/heizaaa/Desktop/cdev/mbg-assistant/docs/superpowers/specs/2026-09-13-tab-06-po-filter-design.md)
+**Spec:** [docs/superpowers/specs/2026-09-13-tab-06-po-filter-design.md](file:///Users/<user>/Desktop/cdev/mbg-assistant/docs/superpowers/specs/2026-09-13-tab-06-po-filter-design.md)
 
 ## Global Constraints
 - Target Tab: `06_MARGIN` (also supports aliases `06_PERBANDINGAN_MARGIN`, `06_REKAP_MARGIN`).
