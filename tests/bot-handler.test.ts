@@ -89,7 +89,7 @@ describe("Telegram Bot Handler & Formatting Module", () => {
         sppg_unit: "SPPG Patila",
         total_amount: 29581000,
         items: [
-          { item_name: "Beras Medium", qty: 150, unit: "kg", price: 13500, total_price: 2025000, supplier_target: "Hj Muliadi" },
+          { item_name: "Beras Medium", qty: 150, unit: "kg", price: 13500, total_price: 2025000, supplier_target: "Hj Sumarno" },
           { item_name: "Daging Ayam", qty: 80, unit: "kg", price: 38000, total_price: 3040000, supplier_target: "Ayam Pasar" },
         ],
         signed_by: "Manajer SPPG",
@@ -107,7 +107,7 @@ describe("Telegram Bot Handler & Formatting Module", () => {
   it("should render Supplier expense draft card cleanly", () => {
     const card = renderSupplierExpenseDraftCard(
       {
-        supplier_name: "Hj. Muliadi (Beras)",
+        supplier_name: "Hj. Sumarno (Beras)",
         date: "2026-09-02",
         total_amount: 15000000,
         payment_method: "TRANSFER",
@@ -123,7 +123,7 @@ describe("Telegram Bot Handler & Formatting Module", () => {
     );
 
     expect(card).toContain("DRAF BELANJA SUPPLIER");
-    expect(card).toContain("Hj. Muliadi (Beras)");
+    expect(card).toContain("Hj. Sumarno (Beras)");
     expect(card).toContain("Beras Medium 50kg");
     expect(card).toContain("Lihat Foto Nota");
   });

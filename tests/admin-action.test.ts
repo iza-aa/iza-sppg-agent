@@ -5,7 +5,7 @@ describe("handleAdminTrxCallback", () => {
   it("shows confirmation buttons when admin clicks del button", async () => {
     const mockCtx = {
       callbackQuery: { data: "admin_trx:del:EXP-001" },
-      from: { id: 7546537134 },
+      from: { id: 100000001 },
       answerCallbackQuery: vi.fn(),
       editMessageReplyMarkup: vi.fn(),
     } as any;

@@ -9,7 +9,7 @@ describe("AdminNotifierService", () => {
 
     await AdminNotifierService.notifyExpenseSaved({
       botApi: mockBotApi,
-      adminIds: [7546537134, 11223344],
+      adminIds: [100000001, 11223344],
       unitName: "SPPG Patila",
       authorName: "Budi (Staf Lapangan)",
       storeName: "Pasar Sayur Sentral",
@@ -22,7 +22,7 @@ describe("AdminNotifierService", () => {
     expect(mockBotApi.sendMessage).toHaveBeenCalledTimes(2);
 
     const firstCall = mockBotApi.sendMessage.mock.calls[0];
-    expect(firstCall[0]).toBe(7546537134);
+    expect(firstCall[0]).toBe(100000001);
     expect(firstCall[1]).toContain("EXP-0914-001");
     expect(firstCall[1]).toContain("Pasar Sayur Sentral");
     expect(firstCall[1]).toContain("350.000");
@@ -39,7 +39,7 @@ describe("AdminNotifierService", () => {
 
     await AdminNotifierService.notifyIncomeSaved({
       botApi: mockBotApi,
-      adminIds: [7546537134],
+      adminIds: [100000001],
       unitName: "SPPG Patila",
       authorName: "Siti (Staf Dapur)",
       orderNo: "PO-2026-09-01",
@@ -49,7 +49,7 @@ describe("AdminNotifierService", () => {
 
     expect(mockBotApi.sendMessage).toHaveBeenCalledTimes(1);
     const call = mockBotApi.sendMessage.mock.calls[0];
-    expect(call[0]).toBe(7546537134);
+    expect(call[0]).toBe(100000001);
     expect(call[1]).toContain("PO-2026-09-01");
     expect(call[1]).toContain("25.000.000");
     expect(call[1]).toContain("15 komoditas");

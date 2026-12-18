@@ -43,7 +43,7 @@ flowchart TD
    - **Status**: **PENDAPATAN (Pagu / Hak Tagih ke BGN)**.
    - Berisi 20–30 item komoditas pangan (Beras, Ayam, Sayur, Buah, Bumbu) dengan spesifikasi kuantum, harga satuan pagu, dan total nilai pagu.
    - Dicatat rapi ke sheet **`02_PENDAPATAN_SPPG`**.
-2. **Kwitansi / Bon Belanja Suplier Pasar** (*Contoh: Hj. Muliadi, Ayam Pasar, Mas Pandu, Best Fruit*):
+2. **Kwitansi / Bon Belanja Suplier Pasar** (*Contoh: Hj. Sumarno, Ayam Pasar, Mas Sugi, Best Fruit*):
    - **Status**: **PENGELUARAN RIIL (Biaya Belanja Bahan)**.
    - Foto dikompresi ke WebP 80% (maks. 1200px) dan diarsipkan ke Google Drive per folder unit dan periode (`/MBG/SPPG_ID/YYYY/MM/`).
    - Dicatat ke sheet **`03_PENGELUARAN_SUPPLIER`** lengkap dengan tautan bukti foto.
@@ -98,7 +98,7 @@ flowchart TD
 
 ## 🚀 Panduan Deployment Produksi
 
-Sistem ini berjalan aktif 24/7 di **Dedicated Linux VPS (Biznet GIO: `103.150.191.121`)** menggunakan **PM2** (`mbg-assistant`).
+Sistem ini berjalan aktif 24/7 di **Dedicated Linux VPS (Biznet GIO: `<VPS_IP>`)** menggunakan **PM2** (`mbg-assistant`).
 
 > [!IMPORTANT]
 > **CATATAN DEPLOYMENT:**

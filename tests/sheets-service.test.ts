@@ -17,21 +17,21 @@ describe("Google Sheets 5-Tab Engine", () => {
       arrival_date: "2026-09-03",
       items: [
         { no: 1, item_name: "Ayam", qty: 248, unit: "Ekor", price: 60000, total_price: 14880000, supplier_target: "Ayam Pasar" },
-        { no: 2, item_name: "Minyak Kelapa Sawit", qty: 14, unit: "Jerigen", price: 125000, total_price: 1750000, supplier_target: "Hj Muliadi" },
+        { no: 2, item_name: "Minyak Kelapa Sawit", qty: 14, unit: "Jerigen", price: 125000, total_price: 1750000, supplier_target: "Hj Sumarno" },
       ],
       total_amount: 16630000,
-      signed_by: "A. Alya Rahayu AN, S.Pi",
+      signed_by: "A. Ayu Lestari AN, S.Pi",
     };
 
     expect(mockOrder.items.length).toBe(2);
     expect(mockOrder.items[0].total_price).toBe(14880000);
-    expect(mockOrder.items[1].supplier_target).toBe("Hj Muliadi");
+    expect(mockOrder.items[1].supplier_target).toBe("Hj Sumarno");
   });
 
   it("should correctly format supplier expense row with HYPERLINK formula", () => {
     const mockReceipt: SupplierReceipt = {
       type: "expense",
-      supplier_name: "Hj Muliadi",
+      supplier_name: "Hj Sumarno",
       date: "2026-09-03",
       sppg_ref_no: "05/02/09/26",
       items: [
@@ -218,7 +218,7 @@ describe("Google Sheets 5-Tab Engine", () => {
       ],
       paguContext: {
         sppg_ref_no: "03/31/08/26",
-        pagu_supplier: "Annisa",
+        pagu_supplier: "Ratna",
         item_name: "Telur",
         target_qty: 117,
         unit: "Rak",
@@ -232,7 +232,7 @@ describe("Google Sheets 5-Tab Engine", () => {
     expect(card).toContain("DRAF BELANJA SUPPLIER");
     expect(card).toContain("TOKO FARHAN");
     expect(card).toContain("03/31/08/26");
-    expect(card).toContain("Annisa");
+    expect(card).toContain("Ratna");
     expect(card).toContain("Baru beli sebagian (2 dari 117 Rak, masih kurang 115 Rak)");
   });
 
@@ -240,8 +240,8 @@ describe("Google Sheets 5-Tab Engine", () => {
     const { buildPaguSelectorKeyboard } = await import("../src/core/telegram/keyboards.js");
 
     const mockCandidates = [
-      { sppg_ref_no: "03/31/08/26", order_date: "2026-08-31", item_name: "Telur", remaining_qty: 115, unit: "Rak", supplier_name: "Annisa" },
-      { sppg_ref_no: "04/01/09/26", order_date: "2026-09-01", item_name: "Telur", remaining_qty: 120, unit: "Rak", supplier_name: "Annisa" },
+      { sppg_ref_no: "03/31/08/26", order_date: "2026-08-31", item_name: "Telur", remaining_qty: 115, unit: "Rak", supplier_name: "Ratna" },
+      { sppg_ref_no: "04/01/09/26", order_date: "2026-09-01", item_name: "Telur", remaining_qty: 120, unit: "Rak", supplier_name: "Ratna" },
     ];
 
     const keyboard = buildPaguSelectorKeyboard("draft_test", mockCandidates);

@@ -25,7 +25,7 @@ Sistem ini dirancang khusus untuk memfasilitasi vendor operasional penyedia maka
    - Memuat nomor pesanan, tanggal tiba, serta daftar rincian bahan (hingga 20+ item), volume (ekor, kg, jerigen, liter), pagu harga, dan total alokasi dana (misal: Rp 29.581.000).
    - Dicatat ke tab `02_PENDAPATAN_SPPG`.
 2. **Invoice / Kwitansi Supplier Pasar** = **PENGELUARAN (Realisasi Belanja Riil)**
-   - Diterbitkan oleh suplier pasar/peternak/toko (contoh: *Ayam Pasar, Hj Muliadi, Mas Pandu, Best Fruit*).
+   - Diterbitkan oleh suplier pasar/peternak/toko (contoh: *Ayam Pasar, Hj Sumarno, Mas Sugi, Best Fruit*).
    - Memuat belanja aktual yang dibayarkan vendor. Foto fisik diarsipkan ke Google Drive dalam format terkompresi WebP (80% kualitas, max 1200px lebar).
    - Dicatat ke tab `03_PENGELUARAN_SUPPLIER` dengan formula tautan rapi `=HYPERLINK(url, "📸 Lihat Nota")`.
 3. **Rekapitulasi Margin Keuntungan Bersih**:
@@ -44,9 +44,9 @@ flowchart TD
     subgraph Host ["Node.js Runtime Environment (Mac Dev / Biznet GIO VPS)"]
         Supervisor["Supervisor Orchestrator (src/supervisor.ts)<br>• Membaca config SPPG aktif<br>• Health-check & Auto-Restart Worker"]
         
-        W1["Worker 1: SPPG Patila (PID 1)<br>Token: 8941228271:..."]
-        W2["Worker 2: SPPG Unit 2 (PID 2)<br>Token: 8832930054:..."]
-        W3["Worker 3: SPPG Unit 3 (PID 3)<br>Token: 8973187995:..."]
+        W1["Worker 1: SPPG Patila (PID 1)<br>Token: 100000005:..."]
+        W2["Worker 2: SPPG Unit 2 (PID 2)<br>Token: 100000006:..."]
+        W3["Worker 3: SPPG Unit 3 (PID 3)<br>Token: 100000007:..."]
         
         Supervisor -->|Fork & Supervise| W1
         Supervisor -->|Fork & Supervise| W2
@@ -95,7 +95,7 @@ Setiap unit SPPG memiliki 1 Google Spreadsheet khusus dengan arsitektur 5 tab te
   - Card 2: `TOTAL REALISASI BELANJA PASAR` (Format: `Rp #,##0`, Background: Slate `#1E293B`, Text: White `#FFFFFF`)
   - Card 3: `TOTAL MARGIN BERSIH (LABA KOTOR)` (Format: `Rp #,##0` & `%`, Background: Forest Green `#14532D`, Text: White `#FFFFFF`)
 - **Area Bawah**:
-  - Grafik lingkaran (*Pie Chart*): Porsi pengeluaran per supplier (Ayam Pasar vs Hj Muliadi vs Mas Pandu).
+  - Grafik lingkaran (*Pie Chart*): Porsi pengeluaran per supplier (Ayam Pasar vs Hj Sumarno vs Mas Sugi).
   - Tabel 10 transaksi terakhir dengan indikator status efisiensi.
 
 #### Tab 2: `02_PENDAPATAN_SPPG`
@@ -146,7 +146,7 @@ Setiap unit SPPG memiliki 1 Google Spreadsheet khusus dengan arsitektur 5 tab te
 
 #### Tab 5: `05_MASTER_DATA`
 *Warna Tab: Slate Gray (`#64748B`)*
-- Kolom A: **Daftar Resmi Supplier** (`Hj Muliadi`, `Ayam Pasar`, `Mas Pandu`, `Best Fruit`)
+- Kolom A: **Daftar Resmi Supplier** (`Hj Sumarno`, `Ayam Pasar`, `Mas Sugi`, `Best Fruit`)
 - Kolom B: **Daftar Satuan Baku** (`Ekor`, `KG`, `Jerigen`, `Keranjang`, `Liter`, `Ikat`, `Bungkus`, `Pcs`)
 - Kolom C: **Daftar Kategori Bahan** (`Protein Hewani`, `Protein Nabati`, `Sayuran Segar`, `Buah Segar`, `Bahan Pokok`, `Bumbu Dapur`, `Susu & Pelengkap`, `Kemasan/Gas/Operasional`)
 
@@ -216,10 +216,10 @@ Bot  ➔ 📋 Menampilkan Draf Hasil Ekstraksi:
        [✅ Simpan ke Pendapatan] [✏️ Ubah Data] [❌ Batalkan]
 
 [Skenario 2: Ayah / Tim Kirim Foto Nota Belanja Supplier]
-Ayah ➔ Kirim Foto Nota Toko (misal: Bon Hj Muliadi)
+Ayah ➔ Kirim Foto Nota Toko (misal: Bon Hj Sumarno)
 Bot  ➔ 📸 "Foto nota berhasil diarsipkan ke Google Drive!"
 Bot  ➔ 🧾 "Terdeteksi Belanja Supplier:
-        🏪 Supplier: Hj Muliadi
+        🏪 Supplier: Hj Sumarno
         📅 Tanggal: 03 Sept 2026
         📦 Item: Minyak (14 jerigen), Wortel (75 kg), Bawang, Bumbu
         💵 Total Belanja: Rp 8.920.000"

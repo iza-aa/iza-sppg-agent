@@ -1,10 +1,15 @@
 node_modules/
 dist/
+
+# Environment dan kredensial: hanya .env.example yang ikut di repository
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 service-account*.json
 *.pem
+*.key
+# Alamat VPS, user, dan path kunci SSH untuk scripts/deploy.sh
+scripts/deploy.env
 *.log
 .DS_Store
 google-apps-script/

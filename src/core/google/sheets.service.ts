@@ -262,8 +262,8 @@ export class GoogleSheetsService {
         requestBody: {
           values: [
             ["Ayam Pasar", "Ekor", "Protein Hewani"],
-            ["Hj Muliadi", "KG", "Sayuran Segar"],
-            ["Mas Pandu", "Jerigen", "Bahan Pokok"],
+            ["Hj Sumarno", "KG", "Sayuran Segar"],
+            ["Mas Sugi", "Jerigen", "Bahan Pokok"],
             ["Best Fruit", "Keranjang", "Buah Segar"],
           ],
         },

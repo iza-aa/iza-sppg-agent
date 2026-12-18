@@ -1,18 +1,22 @@
+> **Catatan 2026-12-19:** `PRIMARY_SUPER_ADMIN_ID` kini dibaca dari environment
+> (`src/config/env.ts`), bukan konstanta di `user.repository.ts`. Migrasi tidak lagi men-seed Super Admin
+> utama. Setelan deploy VPS ada di `scripts/deploy.env` (lihat `scripts/deploy.env.example`).
+
 # MBG Assistant — Gemini / Antigravity Project Context
 
-## ⚠️ ABSOLUTE DEPLOYMENT TARGET: LINUX VPS (103.150.191.121)
+## ⚠️ ABSOLUTE DEPLOYMENT TARGET: LINUX VPS (<VPS_IP>)
 
 > [!CAUTION]
 > **DO NOT USE OR SUGGEST RENDER.COM!**
-> This repository is deployed and hosted on a **dedicated Linux VPS (Biznet GIO)** at IP `103.150.191.121`.
+> This repository is deployed and hosted on a **dedicated Linux VPS (Biznet GIO)** at IP `<VPS_IP>`.
 
 ### Production Server Coordinates:
-- **Host / IP:** `103.150.191.121`
+- **Host / IP:** `<VPS_IP>`
 - **SSH User:** `heizaaa`
-- **SSH Private Key (Mac):** `~/Downloads/iza-key.pem`
-- **Remote App Directory:** `/home/heizaaa/mbg-assistant`
+- **SSH Private Key (Mac):** `~/Downloads/vps-key.pem`
+- **Remote App Directory:** `/home/<user>/mbg-assistant`
 - **Process Manager:** **PM2** (Process name: `mbg-assistant`, ID: 3)
-- **Direct Git Remote on Local:** `vps` (`ssh://heizaaa@103.150.191.121/home/heizaaa/mbg-assistant`)
+- **Direct Git Remote on Local:** `vps` (`ssh://heizaaa@<VPS_IP>/home/<user>/mbg-assistant`)
 
 ### ⚠️ MANDATORY BUILD RULE:
 > [!CAUTION]
@@ -27,15 +31,15 @@ npm run deploy
 
 # Atau manual:
 npm run build
-GIT_SSH_COMMAND="ssh -i ~/Downloads/iza-key.pem" git push vps main
-rsync -avz -e "ssh -i ~/Downloads/iza-key.pem" dist/ heizaaa@103.150.191.121:/home/heizaaa/mbg-assistant/dist/
-ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 restart mbg-assistant"
+GIT_SSH_COMMAND="ssh -i ~/Downloads/vps-key.pem" git push vps main
+rsync -avz -e "ssh -i ~/Downloads/vps-key.pem" dist/ heizaaa@<VPS_IP>:/home/<user>/mbg-assistant/dist/
+ssh -i ~/Downloads/vps-key.pem heizaaa@<VPS_IP> "pm2 restart mbg-assistant"
 ```
 
 ---
 
 ## 👥 Role-Based Access Control (RBAC) Architecture
-- **Super Admin (Heizaaa / ID: 7546537134):**
+- **Super Admin (Heizaaa / ID: 100000001):**
   - Full system owner with global multi-unit access.
   - Can view all users across all units (`/users`, `/daftarpengguna`).
   - Can change user roles between Admin and Member via interactive 1-tap buttons (`[ 🔄 Jadi Member ]` / `[ ⬆️ Jadi Admin ]`) or command (`/ubahperan <telegram_id> <admin|member>`).

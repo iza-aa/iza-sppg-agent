@@ -52,6 +52,7 @@ import {
 } from "./transaction.handler.js";
 import { sendMyId, handleInviteCommand, sendPanduan } from "./common.handler.js";
 import { handleRevokeMemberCommand, handleListUsersCommand, handleRoleChangeCommand } from "./member-revocation.handler.js";
+import { PRIMARY_SUPER_ADMIN_ID } from "../../db/repositories/user.repository.js";
 import { cleanOrderNo } from "../../document-parser/image.parser.js";
 
 async function sendMissingFieldsPrompt(
@@ -87,7 +88,7 @@ async function sendMissingFieldsPrompt(
 
   let instruction = "";
   if (!pending.supplier && pending.itemName && pending.qty && pending.price) {
-    instruction = `👉 Mohon sebutkan <b>${supplierLabel}</b> untuk bahan ini:\n(Contoh: <i>Toko Berkah</i> atau <i>Hj Muliadi</i>)`;
+    instruction = `👉 Mohon sebutkan <b>${supplierLabel}</b> untuk bahan ini:\n(Contoh: <i>Toko Berkah</i> atau <i>Hj Sumarno</i>)`;
   } else if (!pending.price && pending.itemName && pending.qty) {
     instruction = `👉 Mohon sebutkan <b>${priceLabel}</b> untuk bahan ini:\n(Contoh: <code>55.000</code> atau <code>55rb</code>)`;
   } else if (!pending.qty || !pending.unit) {
@@ -200,7 +201,7 @@ export function registerTextRouterHandler(bCtx: BotContext) {
     }
 
     // Instant Role Change Trigger via natural text:
-    // e.g. "ubah peran 7324629422 jadi anggota", "ubah role 7324629422 member", "jadikan member 7324629422", "promosikan 7324629422 admin"
+    // e.g. "ubah peran 7123456 jadi anggota", "ubah role 7123456 member", "jadikan member 7123456", "promosikan 7123456 admin"
     const isRoleTrigger = /^(?:\/?(?:ubahperan|changerole|setrole|gantiperan)|(?:ubah|ganti|set)\s+(?:peran|role|status)|(?:jadikan|promosikan|turunkan|angkat))\b/i.test(text.trim());
     if (isRoleTrigger && !state.editingPagu && !state.editingExpenseItem && !state.editingField && !state.editingTransactionId && !state.pendingItemAddition) {
       const remainder = text.replace(/^(?:\/?(?:ubahperan|changerole|setrole|gantiperan)|(?:ubah|ganti|set)\s+(?:peran|role|status)|(?:jadikan|promosikan|turunkan|angkat))\b/i, "").trim();
@@ -638,7 +639,7 @@ export function registerTextRouterHandler(bCtx: BotContext) {
         pending.price && pending.price > 0 &&
         pending.supplier
       ) {
-        const callerName = ctx.from?.first_name || (userId === 7546537134 ? "Heizaaa" : "Admin");
+        const callerName = ctx.from?.first_name || (userId === PRIMARY_SUPER_ADMIN_ID ? "Super Admin" : "Admin");
         const draftId = `p1s_${Math.random().toString(36).slice(2, 9)}`;
         const draft: PaguOneShotDraft = {
           draftId,
@@ -704,7 +705,7 @@ export function registerTextRouterHandler(bCtx: BotContext) {
       const orderLabel = `PO ${orderNo}`;
 
       if (itemName && qty && unit && price && supplier) {
-        const callerName = ctx.from?.first_name || (userId === 7546537134 ? "Heizaaa" : "Admin");
+        const callerName = ctx.from?.first_name || (userId === PRIMARY_SUPER_ADMIN_ID ? "Super Admin" : "Admin");
         const draftId = `p1s_${Math.random().toString(36).slice(2, 9)}`;
         const draft: PaguOneShotDraft = {
           draftId,
@@ -1198,7 +1199,7 @@ export function registerTextRouterHandler(bCtx: BotContext) {
     try {
       await bCtx.withTyping(ctx, async () => {
         const callingUser = await bCtx.userRepo.getUser(userId);
-        const callerName = callingUser?.first_name || ctx.from?.first_name || (userId === 7546537134 ? "Heizaaa" : "Bapak/Ibu");
+        const callerName = callingUser?.first_name || ctx.from?.first_name || (userId === PRIMARY_SUPER_ADMIN_ID ? "Super Admin" : "Bapak/Ibu");
         const intent = await metaAgent.classifyAndRoute(text, bCtx.unitConfig.name, callerName);
         logger.info({ userId, callerName, intentType: intent.type }, "Meta-agent classified user message");
 

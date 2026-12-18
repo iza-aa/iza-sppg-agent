@@ -4,11 +4,21 @@ import { SPPG_UNITS, getEnabledSppgUnits, getSppgUnitById } from "../src/config/
 
 describe("Configuration Loader & SPPG Mapping", () => {
   it("should load environment variables correctly", () => {
+    // Hanya bentuk nilainya yang diperiksa: nilai asli hanya boleh ada di .env.
     expect(env.TELEGRAM_BOT_TOKEN_PATILA).toBeDefined();
     expect(env.TELEGRAM_BOT_TOKEN_PATILA.length).toBeGreaterThan(10);
-    expect(env.GOOGLE_DRIVE_FOLDER_ID).toBe("1T6iFdrOj7_y8XJiQ941KTmDkOfhwfHeR");
-    expect(env.GOOGLE_SHEET_ID_PATILA).toBe("1Bjxue57nLpH-nrwXxH2uh-CZoPWTK_JKZ5YMWgwZSbM");
-    expect(env.GOOGLE_SHEET_ID_MASTER).toBe("1-YbHkTZQeeZ5KCRKq4GXES9ApqRUNlXhe0zgi_LnEII");
+    for (const name of [
+      "GOOGLE_DRIVE_FOLDER_ID",
+      "GOOGLE_SHEET_ID_MASTER",
+      "GOOGLE_SHEET_ID_PATILA",
+    ] as const) {
+      expect(env[name], name).toMatch(/^[A-Za-z0-9_-]{10,}$/);
+    }
+  });
+
+  it("should read the owner's Telegram ID from PRIMARY_SUPER_ADMIN_ID", () => {
+    expect(Number.isInteger(env.PRIMARY_SUPER_ADMIN_ID)).toBe(true);
+    expect(env.PRIMARY_SUPER_ADMIN_ID).toBeGreaterThan(0);
   });
 
   it("should configure SPPG units accurately", () => {

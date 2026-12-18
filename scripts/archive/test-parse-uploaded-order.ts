@@ -1,8 +1,14 @@
 import fs from "fs";
-import { parseSppgOrderFromImage } from "../src/core/ai/parsers/sppg-order.parser.js";
+import { parseSppgOrderFromImage } from "../../src/core/ai/parsers/sppg-order.parser.js";
 
+// Jalankan: npx tsx scripts/archive/test-parse-uploaded-order.ts <path gambar pesanan SPPG>
 async function testParse() {
-  const imgPath = "/Users/heizaaa/.gemini/antigravity/brain/8afe39ef-6fb4-49ee-8b60-22f5adcb21f3/.user_uploaded/media_1788603247247.png";
+  const imgPath = process.argv[2];
+  if (!imgPath) {
+    console.error("Usage: npx tsx scripts/archive/test-parse-uploaded-order.ts <path-to-order-image>");
+    process.exitCode = 1;
+    return;
+  }
   const buffer = fs.readFileSync(imgPath);
   console.log("Parsing image with Gemini Vision...");
   const result = await parseSppgOrderFromImage(buffer, "image/png", "SPPG Patila, Luwu Utara");

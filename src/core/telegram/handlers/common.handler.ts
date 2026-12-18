@@ -2,6 +2,7 @@ import { Context } from "grammy";
 import crypto from "node:crypto";
 import type { BotContext } from "../types/bot-context.js";
 import { escapeHtml } from "../formatter.js";
+import { superAdminContactLabel } from "../../utils/super-admin-contact.js";
 import {
   buildStartQuickActionKeyboard,
   buildInviteRolePickerKeyboard,
@@ -48,7 +49,7 @@ export async function sendMyId(bCtx: BotContext, ctx: Context) {
         ? user?.role === "member"
           ? `<i>Akun Anda aktif khusus untuk mencatat pengeluaran belanja supplier unit ${escapeHtml(bCtx.unitConfig.name)}.</i>`
           : `<i>Akun Anda telah diverifikasi untuk mengelola unit ${escapeHtml(bCtx.unitConfig.name)}.</i>`
-        : `👉 <i>Hubungi Super Admin (@heizaa4) untuk mendapatkan link undangan resmi.</i>`,
+        : `👉 <i>Hubungi Super Admin${superAdminContactLabel()} untuk mendapatkan link undangan resmi.</i>`,
   ];
 
   await ctx.reply(lines.join("\n"), { parse_mode: "HTML" });
@@ -185,7 +186,7 @@ export function registerCommonHandlers(bCtx: BotContext) {
 
       if (!invite) {
         await ctx.reply(
-          `⚠️ <b>Link undangan tidak valid atau sudah pernah digunakan.</b>\n\nSilakan minta Super Admin (@heizaa4) untuk membuat link undangan baru via <code>/invite</code>.`,
+          `⚠️ <b>Link undangan tidak valid atau sudah pernah digunakan.</b>\n\nSilakan minta Super Admin${superAdminContactLabel()} untuk membuat link undangan baru via <code>/invite</code>.`,
           { parse_mode: "HTML" }
         );
         return;
@@ -277,7 +278,7 @@ export function registerCommonHandlers(bCtx: BotContext) {
       await ctx.reply(
         `⛔ <b>Akses Ditolak (Privat & Terbatas)</b>\n\n` +
         `Akun Telegram Anda (ID: <code>${ctx.from.id}</code>) belum terdaftar di sistem asisten MBG.\n\n` +
-        `👉 <i>Ketik /myid untuk melihat identitas Anda, atau hubungi Super Admin (@heizaa4) untuk mendapatkan link undangan resmi.</i>`,
+        `👉 <i>Ketik /myid untuk melihat identitas Anda, atau hubungi Super Admin${superAdminContactLabel()} untuk mendapatkan link undangan resmi.</i>`,
         { parse_mode: "HTML" }
       );
       return;
@@ -295,7 +296,7 @@ export function registerCommonHandlers(bCtx: BotContext) {
           `Badan Gizi Nasional (BGN) Republik Indonesia`,
           `--------------------------------------`,
           `💡 <b>Layanan Pencatatan Belanja Dapur:</b>`,
-          `1. ✍️ <b>Ketik Belanja:</b> <i>"Beli telur 3 rak 165rb di Hj Muliadi tunai"</i>`,
+          `1. ✍️ <b>Ketik Belanja:</b> <i>"Beli telur 3 rak 165rb di Hj Sumarno tunai"</i>`,
           `2. 📸 <b>Kirim Foto Nota:</b> Foto bon/kuitansi belanja pasar untuk OCR otomatis`,
           `3. 🎙️ <b>Voice Note:</b> Rekam suara rincian belanjaan Anda`,
           `4. 💬 <b>Tanya AI:</b> Konsultasi menu, porsi, atau takaran gizi MBG`,
@@ -306,7 +307,7 @@ export function registerCommonHandlers(bCtx: BotContext) {
           `Badan Gizi Nasional (BGN) Republik Indonesia`,
           `--------------------------------------`,
           `💡 <b>AI Agent Siap Melayani Anda Secara Natural:</b>`,
-          `1. ✍️ <b>Ketik Langsung:</b> <i>"Beli telur 3 rak 165rb di Hj Muliadi tunai"</i>`,
+          `1. ✍️ <b>Ketik Langsung:</b> <i>"Beli telur 3 rak 165rb di Hj Sumarno tunai"</i>`,
           `2. 📸 <b>Kirim Foto:</b> Foto Nota SPPG atau Bon belanja pasar`,
           `3. 📊 <b>Minta Rekap:</b> Cukup ketik <i>"rekap"</i> atau <i>"margin"</i>`,
           `4. 📄 <b>Laporan SPJ:</b> Cukup ketik <i>"kirim pdf"</i> atau <i>"cetak spj"</i>`,

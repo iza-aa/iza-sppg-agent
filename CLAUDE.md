@@ -1,3 +1,7 @@
+> **Catatan 2026-12-19:** `PRIMARY_SUPER_ADMIN_ID` kini dibaca dari environment
+> (`src/config/env.ts`), bukan konstanta di `user.repository.ts`. Migrasi tidak lagi men-seed Super Admin
+> utama. Setelan deploy VPS ada di `scripts/deploy.env` (lihat `scripts/deploy.env.example`).
+
 # MBG Assistant — AI Assistant Guide & System Directives
 
 ## ⚠️ ABSOLUTE DEPLOYMENT PROTOCOL (CRITICAL)
@@ -7,12 +11,12 @@ The user has repeatedly stated and mandated: Render.com is **NOT USED**.
 All production workloads run on a **dedicated Linux VPS (Biznet GIO)**.
 
 ### Production Server Coordinates:
-- **Host / IP:** `103.150.191.121`
+- **Host / IP:** `<VPS_IP>`
 - **SSH User:** `heizaaa`
-- **SSH Key Path (Mac):** `~/Downloads/iza-key.pem`
-- **Remote App Directory:** `/home/heizaaa/mbg-assistant`
+- **SSH Key Path (Mac):** `~/Downloads/vps-key.pem`
+- **Remote App Directory:** `/home/<user>/mbg-assistant`
 - **Process Manager:** **PM2** (`mbg-assistant`, ID: 3)
-- **Direct Git Remote on Local:** `vps` (`ssh://heizaaa@103.150.191.121/home/heizaaa/mbg-assistant`)
+- **Direct Git Remote on Local:** `vps` (`ssh://heizaaa@<VPS_IP>/home/<user>/mbg-assistant`)
 
 ### How to Deploy (MANDATORY WORKFLOW):
 > [!CAUTION]
@@ -30,16 +34,16 @@ npm test
 npm run build
 
 # 2. Push git commits to server
-GIT_SSH_COMMAND="ssh -i ~/Downloads/iza-key.pem" git push vps main
+GIT_SSH_COMMAND="ssh -i ~/Downloads/vps-key.pem" git push vps main
 
 # 3. Sync compiled dist/ directly to VPS
-rsync -avz -e "ssh -i ~/Downloads/iza-key.pem" dist/ heizaaa@103.150.191.121:/home/heizaaa/mbg-assistant/dist/
+rsync -avz -e "ssh -i ~/Downloads/vps-key.pem" dist/ heizaaa@<VPS_IP>:/home/<user>/mbg-assistant/dist/
 
 # 4. Restart PM2 on VPS
-ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 restart mbg-assistant"
+ssh -i ~/Downloads/vps-key.pem heizaaa@<VPS_IP> "pm2 restart mbg-assistant"
 
 # 5. Verify logs
-ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121 "pm2 logs mbg-assistant --lines 30 --nostream"
+ssh -i ~/Downloads/vps-key.pem heizaaa@<VPS_IP> "pm2 logs mbg-assistant --lines 30 --nostream"
 ```
 
 ---

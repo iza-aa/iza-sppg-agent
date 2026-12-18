@@ -22,14 +22,14 @@ describe("Member Revocation", () => {
     const repo = new UserRepository(mockSupabase);
     // Mock caller as super admin
     vi.spyOn(repo, "isAdminOrSuperAdmin").mockResolvedValue(true);
-    vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 7546537134);
+    vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 100000001);
     vi.spyOn(repo, "getUser").mockImplementation(async (id) => {
       if (id === 12345) return { id: 12345, role: "member", status: "active", first_name: "Budi" } as any;
-      if (id === 7546537134) return { id: 7546537134, role: "super_admin", status: "active" } as any;
+      if (id === 100000001) return { id: 100000001, role: "super_admin", status: "active" } as any;
       return null;
     });
 
-    const result = await repo.revokeMemberAccess(12345, 7546537134);
+    const result = await repo.revokeMemberAccess(12345, 100000001);
     expect(result.success).toBe(true);
   });
 
@@ -38,7 +38,7 @@ describe("Member Revocation", () => {
     const repo = new UserRepository(mockSupabase);
     vi.spyOn(repo, "isAdminOrSuperAdmin").mockResolvedValue(true);
 
-    const result = await repo.revokeMemberAccess(7546537134, 7546537134);
+    const result = await repo.revokeMemberAccess(100000001, 100000001);
     expect(result.success).toBe(false);
     expect(result.message).toContain("Super Admin");
   });
@@ -49,7 +49,7 @@ describe("Member Revocation", () => {
     );
 
     const mockCtx = {
-      from: { id: 7546537134 },
+      from: { id: 100000001 },
       reply: vi.fn(),
     } as any;
 
@@ -59,8 +59,8 @@ describe("Member Revocation", () => {
         isSuperAdmin: vi.fn().mockResolvedValue(true),
         isAdminOrSuperAdmin: vi.fn().mockResolvedValue(true),
         getAdminsForUnit: vi.fn().mockResolvedValue([
-          { id: 7546537134, first_name: "Heizaaa", role: "super_admin", status: "active" },
-          { id: 7324629422, first_name: "M R", role: "admin", status: "active" },
+          { id: 100000001, first_name: "Heizaaa", role: "super_admin", status: "active" },
+          { id: 100000003, first_name: "Rina M", role: "admin", status: "active" },
         ]),
         getMembersForUnit: vi.fn().mockResolvedValue([
           { id: 12345, first_name: "Budi", role: "member", status: "active" },
@@ -84,7 +84,7 @@ describe("Member Revocation", () => {
     );
 
     const mockCtx = {
-      from: { id: 7546537134 },
+      from: { id: 100000001 },
       reply: vi.fn(),
     } as any;
 
@@ -94,9 +94,9 @@ describe("Member Revocation", () => {
         isSuperAdmin: vi.fn().mockResolvedValue(true),
         isAdminOrSuperAdmin: vi.fn().mockResolvedValue(true),
         getAllUsers: vi.fn().mockResolvedValue([
-          { id: 7546537134, first_name: "Heizaaa", role: "super_admin", status: "active" },
-          { id: 7324629422, first_name: "M R", role: "admin", status: "active", sppg_assigned_id: "sppg_patila" },
-          { id: 7591684041, first_name: "Halsen Cend", role: "admin", status: "active", sppg_assigned_id: "sppg_unit2" },
+          { id: 100000001, first_name: "Heizaaa", role: "super_admin", status: "active" },
+          { id: 100000003, first_name: "Rina M", role: "admin", status: "active", sppg_assigned_id: "sppg_patila" },
+          { id: 100000004, first_name: "Siti Rahma", role: "admin", status: "active", sppg_assigned_id: "sppg_unit2" },
         ]),
       },
     } as any;
@@ -106,8 +106,8 @@ describe("Member Revocation", () => {
     const replyText = mockCtx.reply.mock.calls[0][0];
     expect(replyText).toContain("DIREKTORI PENGGUNA TERDAFTAR (MULTI-UNIT)");
     expect(replyText).toContain("Heizaaa");
-    expect(replyText).toContain("M R");
-    expect(replyText).toContain("Halsen Cend");
+    expect(replyText).toContain("Rina M");
+    expect(replyText).toContain("Siti Rahma");
   });
 
   describe("Role Changing (Admin <-> Member)", () => {
@@ -121,17 +121,17 @@ describe("Member Revocation", () => {
       } as any;
 
       const repo = new UserRepository(mockSupabase);
-      vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 7546537134);
+      vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 100000001);
       vi.spyOn(repo, "getUser").mockImplementation(async (id) => {
-        if (id === 7324629422) return { id: 7324629422, role: "admin", status: "active", first_name: "M R" } as any;
+        if (id === 100000003) return { id: 100000003, role: "admin", status: "active", first_name: "Rina M" } as any;
         return null;
       });
 
-      const res = await repo.changeUserRole(7324629422, "member", 7546537134);
+      const res = await repo.changeUserRole(100000003, "member", 100000001);
       expect(res.success).toBe(true);
       expect(res.newRole).toBe("member");
       expect(res.previousRole).toBe("admin");
-      expect(res.targetName).toBe("M R");
+      expect(res.targetName).toBe("Rina M");
     });
 
     it("allows Super Admin to promote Member to Admin", async () => {
@@ -144,13 +144,13 @@ describe("Member Revocation", () => {
       } as any;
 
       const repo = new UserRepository(mockSupabase);
-      vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 7546537134);
+      vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 100000001);
       vi.spyOn(repo, "getUser").mockImplementation(async (id) => {
         if (id === 12345) return { id: 12345, role: "member", status: "active", first_name: "Budi" } as any;
         return null;
       });
 
-      const res = await repo.changeUserRole(12345, "admin", 7546537134);
+      const res = await repo.changeUserRole(12345, "admin", 100000001);
       expect(res.success).toBe(true);
       expect(res.newRole).toBe("admin");
       expect(res.previousRole).toBe("member");
@@ -169,9 +169,9 @@ describe("Member Revocation", () => {
     it("strictly prevents modifying Super Admin role", async () => {
       const mockSupabase = {} as any;
       const repo = new UserRepository(mockSupabase);
-      vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 7546537134);
+      vi.spyOn(repo, "isSuperAdmin").mockImplementation(async (id) => id === 100000001);
 
-      const res = await repo.changeUserRole(7546537134, "member", 7546537134);
+      const res = await repo.changeUserRole(100000001, "member", 100000001);
       expect(res.success).toBe(false);
       expect(res.message).toContain("Super Admin tidak dapat diubah");
     });
@@ -182,8 +182,8 @@ describe("Member Revocation", () => {
       );
 
       const mockCtx = {
-        from: { id: 7546537134 },
-        match: "7324629422 member",
+        from: { id: 100000001 },
+        match: "100000003 member",
         reply: vi.fn(),
         api: {
           sendMessage: vi.fn().mockResolvedValue(true),
@@ -197,7 +197,7 @@ describe("Member Revocation", () => {
           changeUserRole: vi.fn().mockResolvedValue({
             success: true,
             message: "Berhasil",
-            targetName: "M R",
+            targetName: "Rina M",
             previousRole: "admin",
             newRole: "member",
             sppgAssignedId: "sppg_patila",
@@ -209,12 +209,12 @@ describe("Member Revocation", () => {
       expect(mockCtx.reply).toHaveBeenCalled();
       const replyText = mockCtx.reply.mock.calls[0][0];
       expect(replyText).toContain("BERHASIL DIUBAH");
-      expect(replyText).toContain("M R");
+      expect(replyText).toContain("Rina M");
       expect(replyText).toContain("Staf Lapangan (Member)");
 
       // Verified direct notification to target user
       expect(mockCtx.api.sendMessage).toHaveBeenCalledWith(
-        7324629422,
+        100000003,
         expect.stringContaining("Pembaruan Hak Akses Akun MBG"),
         expect.any(Object)
       );
@@ -226,8 +226,8 @@ describe("Member Revocation", () => {
       );
 
       const mockCtxAsk = {
-        from: { id: 7546537134 },
-        callbackQuery: { data: "admin_role:ask:7324629422:member" },
+        from: { id: 100000001 },
+        callbackQuery: { data: "admin_role:ask:100000003:member" },
         answerCallbackQuery: vi.fn(),
         editMessageText: vi.fn(),
       } as any;
@@ -237,8 +237,8 @@ describe("Member Revocation", () => {
         userRepo: {
           isSuperAdmin: vi.fn().mockResolvedValue(true),
           getUser: vi.fn().mockResolvedValue({
-            id: 7324629422,
-            first_name: "M R",
+            id: 100000003,
+            first_name: "Rina M",
             role: "admin",
             status: "active",
             sppg_assigned_id: "sppg_patila",
@@ -246,7 +246,7 @@ describe("Member Revocation", () => {
           changeUserRole: vi.fn().mockResolvedValue({
             success: true,
             message: "Berhasil",
-            targetName: "M R",
+            targetName: "Rina M",
             previousRole: "admin",
             newRole: "member",
             sppgAssignedId: "sppg_patila",
@@ -258,11 +258,11 @@ describe("Member Revocation", () => {
       expect(mockCtxAsk.editMessageText).toHaveBeenCalled();
       const askText = mockCtxAsk.editMessageText.mock.calls[0][0];
       expect(askText).toContain("KONFIRMASI PENURUNAN PERAN KE MEMBER");
-      expect(askText).toContain("M R");
+      expect(askText).toContain("Rina M");
 
       const mockCtxConfirm = {
-        from: { id: 7546537134 },
-        callbackQuery: { data: "admin_role:confirm:7324629422:member" },
+        from: { id: 100000001 },
+        callbackQuery: { data: "admin_role:confirm:100000003:member" },
         answerCallbackQuery: vi.fn(),
         editMessageText: vi.fn(),
         api: {
@@ -275,20 +275,20 @@ describe("Member Revocation", () => {
       const confirmText = mockCtxConfirm.editMessageText.mock.calls[0][0];
       expect(confirmText).toContain("BERHASIL DIPERBARUI");
       expect(mockCtxConfirm.api.sendMessage).toHaveBeenCalledWith(
-        7324629422,
+        100000003,
         expect.stringContaining("Pembaruan Hak Akses Akun MBG"),
         expect.any(Object)
       );
     });
 
-    it("parses natural language 'ubah peran 7324629422 jadi anggota' successfully", async () => {
+    it("parses natural language 'ubah peran 100000003 jadi anggota' successfully", async () => {
       const { handleRoleChangeCommand } = await import(
         "../src/core/telegram/handlers/member-revocation.handler.js"
       );
 
       const mockCtx = {
-        from: { id: 7546537134 },
-        match: "7324629422 jadi anggota",
+        from: { id: 100000001 },
+        match: "100000003 jadi anggota",
         reply: vi.fn(),
         api: {
           sendMessage: vi.fn().mockResolvedValue(true),
@@ -302,7 +302,7 @@ describe("Member Revocation", () => {
           changeUserRole: vi.fn().mockResolvedValue({
             success: true,
             message: "Berhasil",
-            targetName: "M R",
+            targetName: "Rina M",
             previousRole: "admin",
             newRole: "member",
             sppgAssignedId: "sppg_patila",
@@ -311,7 +311,7 @@ describe("Member Revocation", () => {
       } as any;
 
       await handleRoleChangeCommand(mockBCtx, mockCtx);
-      expect(mockBCtx.userRepo.changeUserRole).toHaveBeenCalledWith(7324629422, "member", 7546537134);
+      expect(mockBCtx.userRepo.changeUserRole).toHaveBeenCalledWith(100000003, "member", 100000001);
       expect(mockCtx.reply).toHaveBeenCalled();
       const replyText = mockCtx.reply.mock.calls[0][0];
       expect(replyText).toContain("BERHASIL DIUBAH");

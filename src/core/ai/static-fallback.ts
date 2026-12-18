@@ -183,7 +183,7 @@ export function staticParseTransaction(
 
   // Pattern 1: "beli <item> <amount> di/ke <supplier> [payment]"
   // e.g. "beli ayam 200rb di pasar ayam tunai"
-  // e.g. "beli beras 2 karung 700.000 di Hj Muliadi"
+  // e.g. "beli beras 2 karung 700.000 di Hj Sumarno"
   const p1 = /(?:beli|belanja|pesan)\s+(.+?)\s+(\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)?|\d{4,})\s+(?:di|ke|dari)\s+([^,]+?)(?:\s+(tunai|cash|transfer|bca|bri|mandiri|qris))?$/i;
   const m1 = text.match(p1);
   if (m1) {
@@ -234,7 +234,7 @@ export function staticParseTransaction(
   }
 
   // Pattern 2: "bayar <supplier> <amount> [untuk/beli <item>]"
-  // e.g. "bayar Hj Muliadi 1.5jt minyak goreng"
+  // e.g. "bayar Hj Sumarno 1.5jt minyak goreng"
   const p2 = /(?:bayar|transfer)\s+(.+?)\s+(\d+(?:[.,]\d+)?\s*(?:jt|juta|rb|ribu|k)?|\d{4,})(?:\s+(?:untuk|beli)?\s*(.*))?$/i;
   const m2 = text.match(p2);
   if (m2) {
@@ -313,7 +313,7 @@ export function staticImageFailureMessage(): string {
     `💡 <b>Cara Pencatatan Alternatif:</b>`,
     `Silakan ketik transaksi belanja secara manual dengan format:`,
     `👉 <code>beli [barang] [nominal] di [nama toko]</code>`,
-    `<i>Contoh: "beli minyak 14 jerigen 1.75jt di Hj Muliadi"</i>`,
+    `<i>Contoh: "beli minyak 14 jerigen 1.75jt di Hj Sumarno"</i>`,
     ``,
     `Foto Anda sudah aman tersimpan di folder Google Drive unit ini.`,
   ].join("\n");

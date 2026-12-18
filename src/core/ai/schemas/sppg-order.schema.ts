@@ -7,7 +7,7 @@ export const SppgOrderItemSchema = z.object({
   unit: z.string().default("KG").describe("Satuan kuantitas (Ekor, Jerigen, KG, Keranjang, Liter, Ikat, Bungkus)"),
   price: z.number().describe("Harga pagu per satuan dalam Rupiah"),
   total_price: z.number().describe("Total pagu untuk bahan ini (qty * price)"),
-  supplier_target: z.string().optional().default("Lainnya").describe("Target rekanan suplier (misal: Hj Muliadi, Ayam Pasar, Mas Pandu)"),
+  supplier_target: z.string().optional().default("Lainnya").describe("Target rekanan suplier (misal: Hj Sumarno, Ayam Pasar, Mas Sugi)"),
   category: z.string().optional().default("Bahan Pokok").describe("Kategori bahan pangan"),
 });
 

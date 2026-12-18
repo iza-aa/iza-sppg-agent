@@ -8,17 +8,17 @@
 
 **Tech Stack:** Node.js 22 LTS, TypeScript, Grammy (Telegram Bot), `@google/generative-ai`, `googleapis`, `sharp`, `pdfkit`, `@supabase/supabase-js`, `zod`, `vitest`, Docker (Koyeb Deploy).
 
-**Spec:** [`docs/superpowers/specs/2026-09-04-sppg-mbg-assistant-design.md`](file:///Users/heizaaa/Desktop/cdev/mbg-assistant/docs/superpowers/specs/2026-09-04-sppg-mbg-assistant-design.md)
+**Spec:** [`docs/superpowers/specs/2026-09-04-sppg-mbg-assistant-design.md`](file:///Users/<user>/Desktop/cdev/mbg-assistant/docs/superpowers/specs/2026-09-04-sppg-mbg-assistant-design.md)
 
 ## Verified Project Identifiers & Credentials
 - **Target Repository**: `https://github.com/iza-aa/iza-sppg-agent`
 - **Google Service Account**: `mbg-service-bot@mbg-assistant.iam.gserviceaccount.com`
-- **Google Drive Root Folder**: `1T6iFdrOj7_y8XJiQ941KTmDkOfhwfHeR` (`mbg-assistant`)
+- **Google Drive Root Folder**: `1DRIVEFOLDER000000000000000000000` (`mbg-assistant`)
 - **Google Spreadsheets**:
-  1. `MBG - SPPG Patila`: `1kOOZVfc2m6aYylhDJNi1lRh2_UWLgU540FJ7fwROLPA`
-  2. `MBG - SPPG 2`: `1uh5ULDa6ZcFU5fKPm9yfu_lUqP1y6yNJswr1NhkC4IY`
-  3. `MBG - SPPG 3`: `1-YbHkTZQeeZ5KCRKq4GXES9ApqRUNlXhe0zgi_LnEII`
-  4. `MBG - Master Dashboard`: `1Bjxue57nLpH-nrwXxH2uh-CZoPWTK_JKZ5YMWgwZSbM`
+  1. `MBG - SPPG Patila`: `1SHEETPATILA00000000000000000000000000000000`
+  2. `MBG - SPPG 2`: `1SHEETUNIT2000000000000000000000000000000000`
+  3. `MBG - SPPG 3`: `1SHEETUNIT3000000000000000000000000000000000`
+  4. `MBG - Master Dashboard`: `1SHEETMASTER00000000000000000000000000000000`
 - **Telegram Bot Tokens**:
   - Bot 1 (SPPG Patila): `your_bot_token_patila_here`
   - Bot 2 (SPPG Unit 2): `your_bot_token_unit2_here`

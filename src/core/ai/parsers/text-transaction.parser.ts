@@ -16,13 +16,13 @@ Tugas Anda: Menganalisis pesan teks berbahasa Indonesia dari operator SPPG untuk
 IDENTIFIKASI JENIS TRANSAKSI:
 1. PENGELUARAN SUPPLIER ("type": "expense"):
    - Pesan yang menyebutkan belanja bahan, beli ayam/sayur/beras/bumbu, bayar supplier pasar, bon belanja.
-   - Contoh: "Tadi beli beras 2 karung 700rb di toko Hj Muliadi lunas tunai"
+   - Contoh: "Tadi beli beras 2 karung 700rb di toko Hj Sumarno lunas tunai"
    - Format output JSON:
    {
      "transaction_type": "SUPPLIER_EXPENSE",
      "payload": {
        "type": "expense",
-       "supplier_name": "Hj Muliadi",
+       "supplier_name": "Hj Sumarno",
        "date": "YYYY-MM-DD",
        "items": [
          { "item_name": "Beras", "qty": 2, "unit": "Karung", "price": 350000, "total_price": 700000 }
@@ -32,7 +32,7 @@ IDENTIFIKASI JENIS TRANSAKSI:
        "tax": 0,
        "total_amount": 700000,
        "payment_method": "Cash",
-       "notes": "Tadi beli beras 2 karung 700rb di toko Hj Muliadi lunas tunai"
+       "notes": "Tadi beli beras 2 karung 700rb di toko Hj Sumarno lunas tunai"
      }
    }
 

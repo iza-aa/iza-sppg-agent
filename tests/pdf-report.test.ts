@@ -13,7 +13,7 @@ describe("Official BGN PDF Report Generator", () => {
       marginPercentage: 18.36,
       expenses: [
         { date: "2026-09-03", supplier: "Ayam Pasar", items: "Ayam 248 Ekor", amount: 14880000 },
-        { date: "2026-09-03", supplier: "Hj Muliadi", items: "Minyak 14 Jerigen, Sayur Wortel", amount: 3100000 },
+        { date: "2026-09-03", supplier: "Hj Sumarno", items: "Minyak 14 Jerigen, Sayur Wortel", amount: 3100000 },
       ],
     };
 

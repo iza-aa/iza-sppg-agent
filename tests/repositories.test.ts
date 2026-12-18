@@ -1,4 +1,5 @@
 import { describe, it, expect, afterAll } from "vitest";
+import { env } from "../src/config/env.js";
 import { getSupabaseClient } from "../src/core/db/supabase.js";
 import { UserRepository } from "../src/core/db/repositories/user.repository.js";
 import { PendingActionRepository } from "../src/core/db/repositories/pending-action.repository.js";
@@ -26,7 +27,7 @@ describe("Database Repositories & State Machine", () => {
       telegram_user_id: 99999,
       telegram_chat_id: 99999,
       action_type: "SUPPLIER_EXPENSE",
-      payload: { supplier: "Hj Muliadi", total: 8920000 },
+      payload: { supplier: "Hj Sumarno", total: 8920000 },
       ttlMinutes: 10,
     });
 
@@ -46,15 +47,17 @@ describe("Database Repositories & State Machine", () => {
     expect(updated?.status).toBe("SAVED");
   });
 
-  it("should recognize primary Super Admin 7546537134 unconditionally", async () => {
-    const isSuper = await userRepo.isSuperAdmin(7546537134);
-    const isAllowed = await userRepo.isAllowed(7546537134);
-    const user = await userRepo.getUser(7546537134);
+  it("should recognize the configured primary Super Admin unconditionally", async () => {
+    // ID pemilik dibaca dari environment; nilai aslinya tidak tertulis di test.
+    const ownerId = env.PRIMARY_SUPER_ADMIN_ID;
+    const isSuper = await userRepo.isSuperAdmin(ownerId);
+    const isAllowed = await userRepo.isAllowed(ownerId);
+    const user = await userRepo.getUser(ownerId);
 
     expect(isSuper).toBe(true);
     expect(isAllowed).toBe(true);
+    expect(user?.id).toBe(ownerId);
     expect(user?.role).toBe("super_admin");
-    expect(user?.username).toBe("heizaa4");
   });
 
   it("should create single-use invite token and allow invitee to claim it", async () => {
@@ -64,7 +67,7 @@ describe("Database Repositories & State Machine", () => {
       name: "Staff Unit",
       role: "admin",
       sppg_assigned_id: "sppg_patila",
-      created_by: 7546537134,
+      created_by: 100000001,
       ttlMinutes: 60,
     });
 
@@ -105,7 +108,7 @@ describe("Database Repositories & State Machine", () => {
       name: "Staf Dapur",
       role: "member",
       sppg_assigned_id: "sppg_patila",
-      created_by: 7546537134,
+      created_by: 100000001,
       ttlMinutes: 15,
     });
 

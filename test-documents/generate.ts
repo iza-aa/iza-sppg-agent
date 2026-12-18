@@ -1,9 +1,11 @@
 import * as fs from "fs";
 import * as path from "path";
+import { fileURLToPath } from "url";
 import PDFDocument from "pdfkit";
 import sharp from "sharp";
 
-const OUTPUT_DIR = "/Users/heizaaa/Desktop/cdev/mbg-assistant/test-documents";
+// Folder ini sendiri: dokumen contoh selalu dibuat di test-documents/, di mesin siapa pun.
+const OUTPUT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 if (!fs.existsSync(OUTPUT_DIR)) {
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -60,7 +62,7 @@ async function generateNotaPesananSppgPng() {
     <text x="450" y="377" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#0F172A">KG</text>
     <text x="540" y="377" font-family="Arial, sans-serif" font-size="11" text-anchor="end" fill="#0F172A">Rp 16.000</text>
     <text x="670" y="377" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="end" fill="#0F172A">Rp 2.400.000</text>
-    <text x="690" y="377" font-family="Arial, sans-serif" font-size="10" fill="#334155">Hj Muliadi</text>
+    <text x="690" y="377" font-family="Arial, sans-serif" font-size="10" fill="#334155">Hj Sumarno</text>
 
     <!-- Row 2: Ayam Potong -->
     <rect x="50" y="390" width="750" height="35" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.5"/>
@@ -80,7 +82,7 @@ async function generateNotaPesananSppgPng() {
     <text x="450" y="447" font-family="Arial, sans-serif" font-size="11" text-anchor="middle" fill="#0F172A">Liter</text>
     <text x="540" y="447" font-family="Arial, sans-serif" font-size="11" text-anchor="end" fill="#0F172A">Rp 18.000</text>
     <text x="670" y="447" font-family="Arial, sans-serif" font-size="11" font-weight="bold" text-anchor="end" fill="#0F172A">Rp 360.000</text>
-    <text x="690" y="447" font-family="Arial, sans-serif" font-size="10" fill="#334155">Mas Pandu</text>
+    <text x="690" y="447" font-family="Arial, sans-serif" font-size="10" fill="#334155">Mas Sugi</text>
 
     <!-- Row Total -->
     <rect x="50" y="460" width="750" height="40" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>

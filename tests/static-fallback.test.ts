@@ -41,13 +41,13 @@ describe("Layer 3 Static Fallback Unit Tests", () => {
       }
     });
 
-    it("should parse 'beli beras 2 karung 700.000 di Hj Muliadi' with undefined payment_method", () => {
-      const result = staticParseTransaction("beli beras 2 karung 700.000 di Hj Muliadi");
+    it("should parse 'beli beras 2 karung 700.000 di Hj Sumarno' with undefined payment_method", () => {
+      const result = staticParseTransaction("beli beras 2 karung 700.000 di Hj Sumarno");
       expect(result).not.toBeNull();
       expect(result?.type).toBe("SUPPLIER_EXPENSE");
       if (result?.type === "SUPPLIER_EXPENSE") {
         expect(result.data.total_amount).toBe(700000);
-        expect(result.data.supplier_name).toBe("Hj Muliadi");
+        expect(result.data.supplier_name).toBe("Hj Sumarno");
         expect(result.data.items[0].qty).toBe(2);
         expect(result.data.items[0].unit).toBe("karung");
         expect(result.data.payment_method).toBeUndefined();
@@ -68,13 +68,13 @@ describe("Layer 3 Static Fallback Unit Tests", () => {
       }
     });
 
-    it("should parse 'bayar Hj Muliadi 1.5jt minyak goreng'", () => {
-      const result = staticParseTransaction("bayar Hj Muliadi 1.5jt minyak goreng");
+    it("should parse 'bayar Hj Sumarno 1.5jt minyak goreng'", () => {
+      const result = staticParseTransaction("bayar Hj Sumarno 1.5jt minyak goreng");
       expect(result).not.toBeNull();
       expect(result?.type).toBe("SUPPLIER_EXPENSE");
       if (result?.type === "SUPPLIER_EXPENSE") {
         expect(result.data.total_amount).toBe(1500000);
-        expect(result.data.supplier_name).toBe("Hj Muliadi");
+        expect(result.data.supplier_name).toBe("Hj Sumarno");
       }
     });
 

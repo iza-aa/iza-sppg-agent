@@ -1,9 +1,12 @@
+> **Catatan 2026-12-19:** tambahkan `PRIMARY_SUPER_ADMIN_ID` (ID Telegram pemilik bot, wajib) ke
+> environment variables di dashboard Render. Tanpa itu proses menolak start.
+
 # ⚠️ DEPRECATED - JANGAN DIGUNAKAN ⚠️
 
 > [!CAUTION]
 > **DOKUMEN INI SUDAH TIDAK DIGUNAKAN (DEPRECATED).**
 > Sistem MBG Assistant **TIDAK MENGGUNAKAN RENDER.COM**.
-> Server produksi resmi berjalan di **Dedicated Linux VPS (Biznet GIO: `103.150.191.121`)**.
+> Server produksi resmi berjalan di **Dedicated Linux VPS (Biznet GIO: `<VPS_IP>`)**.
 > Silakan rujuk ke panduan resmi: **[`DEPLOY.md`](./DEPLOY.md)**.
 
 ---
@@ -58,18 +61,18 @@ Gulir ke bawah ke bagian **Environment Variables**, lalu masukkan variabel-varia
 | `PORT` | `8080` |
 | `EXECUTION_MODE` | `single` |
 | `LOG_LEVEL` | `info` |
-| `TELEGRAM_SUPER_ADMIN_ID` | `7546537134` |
-| `TELEGRAM_ADMIN_IDS` | `7546537134,7591684041` |
+| `TELEGRAM_SUPER_ADMIN_ID` | `100000001` |
+| `TELEGRAM_ADMIN_IDS` | `100000001,100000004` |
 | `TELEGRAM_BOT_TOKEN_PATILA` | `your_bot_token_patila_here` |
 | `TELEGRAM_BOT_TOKEN_UNIT2` | `your_bot_token_unit2_here` |
 | `TELEGRAM_BOT_TOKEN_UNIT3` | `your_bot_token_unit3_here` |
-| `SUPABASE_URL` | `https://ikqlyniyyfdtlyfdkmmv.supabase.co` |
+| `SUPABASE_URL` | `https://<PROJECT_REF>.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | *(Paste Service Role Key Supabase Anda)* |
-| `GOOGLE_DRIVE_FOLDER_ID` | `1T6iFdrOj7_y8XJiQ941KTmDkOfhwfHeR` |
-| `GOOGLE_SHEET_ID_PATILA` | `1kOOZVfc2m6aYylhDJNi1lRh2_UWLgU540FJ7fwROLPA` |
-| `GOOGLE_SHEET_ID_UNIT2` | `1uh5ULDa6ZcFU5fKPm9yfu_lUqP1y6yNJswr1NhkC4IY` |
-| `GOOGLE_SHEET_ID_UNIT3` | `1-YbHkTZQeeZ5KCRKq4GXES9ApqRUNlXhe0zgi_LnEII` |
-| `GOOGLE_SHEET_ID_MASTER` | `1Bjxue57nLpH-nrwXxH2uh-CZoPWTK_JKZ5YMWgwZSbM` |
+| `GOOGLE_DRIVE_FOLDER_ID` | `1DRIVEFOLDER000000000000000000000` |
+| `GOOGLE_SHEET_ID_PATILA` | `1SHEETPATILA00000000000000000000000000000000` |
+| `GOOGLE_SHEET_ID_UNIT2` | `1SHEETUNIT2000000000000000000000000000000000` |
+| `GOOGLE_SHEET_ID_UNIT3` | `1SHEETUNIT3000000000000000000000000000000000` |
+| `GOOGLE_SHEET_ID_MASTER` | `1SHEETMASTER00000000000000000000000000000000` |
 | `GOOGLE_SERVICE_ACCOUNT_BASE64` | *(Paste string Base64 yang sudah Anda copy di Langkah 1)* |
 | `GEMINI_API_KEYS` | *(Daftar Gemini API Key Anda, dipisahkan koma)* |
 

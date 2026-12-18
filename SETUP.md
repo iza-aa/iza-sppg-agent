@@ -1,3 +1,11 @@
+> **Catatan 2026-12-19 - dua hal baru di konfigurasi.**
+> - `PRIMARY_SUPER_ADMIN_ID` (wajib): ID Telegram pemilik bot / Super Admin utama. ID ini tidak lagi
+>   tertulis di kode atau di migrasi database. Lihat ID Anda dengan `/myid`.
+> - `SUPER_ADMIN_CONTACT` (opsional): username Telegram pemilik, untuk pesan "hubungi Super Admin" di bot.
+> - `scripts/deploy.env`: setelan deploy VPS (lihat `DEPLOY.md`), disalin dari `scripts/deploy.env.example`.
+> Bila bagian di bawah catatan ini masih menampilkan ID Telegram, ID Google Drive/Sheet, atau alamat
+> server berupa nilai tertulis, anggap itu contoh: nilai asli hanya ada di `.env` Anda.
+
 # 🛠️ Panduan Setup & Deployment: MBG Assistant (BGN)
 
 Dokumen ini berisi panduan lengkap langkah-demi-langkah untuk menyiapkan, mengonfigurasi, dan mendeploy sistem asisten operasional **Makanan Bergizi Gratis (MBG)** di bawah naungan **Badan Gizi Nasional (BGN)**.
@@ -30,8 +38,8 @@ Dokumen ini berisi panduan lengkap langkah-demi-langkah untuk menyiapkan, mengon
    ```sql
    INSERT INTO sppg_users (id, first_name, role, status)
    VALUES
-     (7546537134, 'Heizaaa', 'super_admin', 'active'),
-     (7591684041, 'Ayah', 'admin', 'active')
+     (100000001, 'Heizaaa', 'super_admin', 'active'),
+     (100000004, 'Ayah', 'admin', 'active')
    ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, status = EXCLUDED.status;
    ```
    *(Atau gunakan perintah instan `/invite Ayah admin` dari Telegram Super Admin untuk membuat link undangan otomatis tanpa buka SQL).*
@@ -43,15 +51,15 @@ Dokumen ini berisi panduan lengkap langkah-demi-langkah untuk menyiapkan, mengon
 1. Email Google Cloud Service Account yang digunakan:
    `mbg-service-bot@mbg-assistant.iam.gserviceaccount.com`
 2. Buka folder root Google Drive **`mbg-assistant`**:
-   [https://drive.google.com/drive/folders/1T6iFdrOj7_y8XJiQ941KTmDkOfhwfHeR](https://drive.google.com/drive/folders/1T6iFdrOj7_y8XJiQ941KTmDkOfhwfHeR)
+   [https://drive.google.com/drive/folders/1DRIVEFOLDER000000000000000000000](https://drive.google.com/drive/folders/1DRIVEFOLDER000000000000000000000)
 3. Klik tombol **Share (Bagikan)** pada folder tersebut.
 4. Masukkan email: `mbg-service-bot@mbg-assistant.iam.gserviceaccount.com`, pilih peran **Editor**, lalu klik **Kirim / Selesai**.
 5. **Penting (Pewarisan Izin):**
    Karena 4 Google Spreadsheet berada di dalam folder root ini, semua spreadsheet secara otomatis mewarisi hak akses Editor:
-   - `MBG - Master Dashboard`: `1Bjxue57nLpH-nrwXxH2uh-CZoPWTK_JKZ5YMWgwZSbM`
-   - `MBG - SPPG Patila`: `1kOOZVfc2m6aYylhDJNi1lRh2_UWLgU540FJ7fwROLPA`
-   - `MBG - SPPG 2`: `1uh5ULDa6ZcFU5fKPm9yfu_lUqP1y6yNJswr1NhkC4IY`
-   - `MBG - SPPG 3`: `1-YbHkTZQeeZ5KCRKq4GXES9ApqRUNlXhe0zgi_LnEII`
+   - `MBG - Master Dashboard`: `1SHEETMASTER00000000000000000000000000000000`
+   - `MBG - SPPG Patila`: `1SHEETPATILA00000000000000000000000000000000`
+   - `MBG - SPPG 2`: `1SHEETUNIT2000000000000000000000000000000000`
+   - `MBG - SPPG 3`: `1SHEETUNIT3000000000000000000000000000000000`
 
 ---
 
@@ -84,11 +92,11 @@ Menjalankan `mbg-assistant` di server Ubuntu bersama `wa-agent` dengan konsumsi 
    ```
 2. **Sinkronisasi Kode ke Server VPS:**
    ```bash
-   scp -i ~/Downloads/iza-key.pem -r dist package.json package-lock.json .env service-account.json heizaaa@103.150.191.121:~/mbg-assistant/
+   scp -i ~/Downloads/vps-key.pem -r dist package.json package-lock.json .env service-account.json heizaaa@<VPS_IP>:~/mbg-assistant/
    ```
 3. **Jalankan via PM2 di VPS:**
    ```bash
-   ssh -i ~/Downloads/iza-key.pem heizaaa@103.150.191.121
+   ssh -i ~/Downloads/vps-key.pem heizaaa@<VPS_IP>
    cd ~/mbg-assistant
    npm install --omit=dev
    pm2 start dist/supervisor.js --name mbg-assistant

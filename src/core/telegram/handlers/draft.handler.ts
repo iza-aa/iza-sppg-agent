@@ -5,6 +5,7 @@ import { mediaVaultService, mediaBufferCache } from "../../storage/media-vault.s
 import { logger } from "../../utils/logger.js";
 import { cleanOrderNo } from "../../document-parser/image.parser.js";
 import { AdminNotifierService } from "../services/admin-notifier.service.js";
+import { PRIMARY_SUPER_ADMIN_ID } from "../../db/repositories/user.repository.js";
 import {
   renderSppgOrderDraftCard,
   renderSppgOrderItemsDetail,
@@ -545,7 +546,7 @@ export function registerDraftHandlers(bCtx: BotContext) {
 
     try {
       const callingUser = ctx.from ? await bCtx.userRepo.getUser(ctx.from.id) : null;
-      const recorderName = callingUser?.first_name || ctx.from?.first_name || (ctx.from?.id === 7546537134 ? "Heizaaa" : "Petugas SPPG");
+      const recorderName = callingUser?.first_name || ctx.from?.first_name || (ctx.from?.id === PRIMARY_SUPER_ADMIN_ID ? "Super Admin" : "Petugas SPPG");
 
       // Lazy Upload: Upload file to Supabase Media Vault only upon confirmation
       let mediaUrl = draft.media_url || "";
@@ -1100,7 +1101,7 @@ export function registerDraftHandlers(bCtx: BotContext) {
     const promptText =
       draft.action_type === "SPPG_ORDER"
         ? "Ketik <b>nama unit baru</b> (contoh: <i>SPPG Buangin</i>):"
-        : "Ketik <b>nama supplier atau unit baru</b> (contoh: <i>Hj Muliadi</i>):";
+        : "Ketik <b>nama supplier atau unit baru</b> (contoh: <i>Hj Sumarno</i>):";
 
     const prompt = await ctx.reply(promptText, {
       parse_mode: "HTML",

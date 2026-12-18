@@ -11,7 +11,7 @@ Dokumen ini mewakili PENGELUARAN BELANJA RIIL VENDOR (Biaya Aktual).
 
 ATURAN EKSTRAKSI DOKUMEN:
 1. Nama Toko / Supplier:
-   - "supplier_name": Nama toko atau supplier rekanan (contoh: Hj Muliadi, Ayam Pasar, Mas Pandu, Best Fruit, Toko Barokah)
+   - "supplier_name": Nama toko atau supplier rekanan (contoh: Hj Sumarno, Ayam Pasar, Mas Sugi, Best Fruit, Toko Barokah)
 2. Tanggal Transaksi:
    - "date": Tanggal transaksi dalam format ISO YYYY-MM-DD (Gunakan tahun terkini 2026 jika tidak tertera tahun).
 3. Rincian Item Barang Belanja:
@@ -20,7 +20,7 @@ ATURAN EKSTRAKSI DOKUMEN:
    - "unit": Satuan (KG, Jerigen, Ekor, Ikat, Bungkus, Karton, Liter)
    - "price": Harga satuan
    - "total_price": Total harga baris (qty * price)
-   - "supplier_name": Jika dokumen berupa tabel pemesanan/belanja dengan kolom 'Supplier' yang mencantumkan nama rekanan berbeda per baris (contoh: Toko Farhan, Annisa, Mas Pandu, Best Fruit, Hj Muliadi), catat nama supplier tersebut pada masing-masing item!
+   - "supplier_name": Jika dokumen berupa tabel pemesanan/belanja dengan kolom 'Supplier' yang mencantumkan nama rekanan berbeda per baris (contoh: Toko Farhan, Ratna, Mas Sugi, Best Fruit, Hj Sumarno), catat nama supplier tersebut pada masing-masing item!
 4. Total Belanja:
    - "subtotal": Subtotal sebelum diskon/pajak
    - "discount": Nilai potongan jika ada
@@ -34,7 +34,7 @@ ATURAN EKSTRAKSI DOKUMEN:
 KEMBALIKAN HANYA FORMAT JSON VALID:
 {
   "type": "expense",
-  "supplier_name": "Hj Muliadi",
+  "supplier_name": "Hj Sumarno",
   "date": "2026-09-09",
   "items": [
     {
@@ -43,7 +43,7 @@ KEMBALIKAN HANYA FORMAT JSON VALID:
       "unit": "Jerigen",
       "price": 125000,
       "total_price": 1750000,
-      "supplier_name": "Mas Pandu"
+      "supplier_name": "Mas Sugi"
     }
   ],
   "subtotal": 1750000,

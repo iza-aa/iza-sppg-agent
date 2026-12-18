@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 5.8, Grammy 1.35 (Telegram Bot), Vitest 3.0, Supabase JS, Google Sheets API.
 
-**Spec:** [`docs/superpowers/specs/2026-09-14-rbac-anggota-design.md`](file:///Users/heizaaa/Desktop/cdev/mbg-assistant/docs/superpowers/specs/2026-09-14-rbac-anggota-design.md)
+**Spec:** [`docs/superpowers/specs/2026-09-14-rbac-anggota-design.md`](file:///Users/<user>/Desktop/cdev/mbg-assistant/docs/superpowers/specs/2026-09-14-rbac-anggota-design.md)
 
 ## Global Constraints
 
@@ -181,7 +181,7 @@ describe("AdminNotifierService", () => {
 
     await AdminNotifierService.notifyExpenseSaved({
       botApi: mockBotApi,
-      adminIds: [7546537134, 11223344],
+      adminIds: [100000001, 11223344],
       unitName: "SPPG Patila",
       authorName: "Budi (Staf)",
       storeName: "Pasar Sayur Sentral",
@@ -193,7 +193,7 @@ describe("AdminNotifierService", () => {
 
     expect(mockBotApi.sendMessage).toHaveBeenCalledTimes(2);
     const firstCall = mockBotApi.sendMessage.mock.calls[0];
-    expect(firstCall[0]).toBe(7546537134);
+    expect(firstCall[0]).toBe(100000001);
     expect(firstCall[1]).toContain("EXP-0914-001");
     expect(firstCall[1]).toContain("Pasar Sayur Sentral");
     expect(firstCall[1]).toContain("350.000");
@@ -347,7 +347,7 @@ describe("handleAdminTrxCallback", () => {
   it("asks confirmation when del button is pressed", async () => {
     const mockCtx = {
       callbackQuery: { data: "admin_trx:del:EXP-001" },
-      from: { id: 7546537134 },
+      from: { id: 100000001 },
       answerCallbackQuery: vi.fn(),
       editMessageReplyMarkup: vi.fn(),
     } as any;
@@ -618,7 +618,7 @@ describe("Member Revocation", () => {
     } as any;
 
     const repo = new UserRepository(mockSupabase);
-    const success = await repo.revokeMemberAccess(12345, 7546537134);
+    const success = await repo.revokeMemberAccess(12345, 100000001);
     expect(success).toBe(true);
     expect(await repo.isAllowed(12345)).toBe(false);
   });
@@ -629,7 +629,7 @@ describe("Member Revocation", () => {
         select: vi.fn().mockReturnValue({
           eq: vi.fn().mockReturnValue({
             single: vi.fn().mockResolvedValue({
-              data: { id: 7546537134, role: "super_admin", status: "active" },
+              data: { id: 100000001, role: "super_admin", status: "active" },
               error: null,
             }),
           }),
@@ -638,7 +638,7 @@ describe("Member Revocation", () => {
     } as any;
 
     const repo = new UserRepository(mockSupabase);
-    const success = await repo.revokeMemberAccess(7546537134, 7546537134);
+    const success = await repo.revokeMemberAccess(100000001, 100000001);
     expect(success).toBe(false);
   });
 });
