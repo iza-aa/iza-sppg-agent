@@ -27,9 +27,11 @@ async function runSharpPipeline(
   const originalSize = inputBuffer.length;
 
   try {
-    // failOn "none" (sebelum 0.34: failOnError false): data piksel yang rusak hanya jadi
-    // peringatan, jadi poto struk yang sedikit terpotong tetap dioptimasi. Masukan yang
-    // bukan gambar tetap ditolak sharp, lalu fallback di bawah mengembalikan buffer aslinya.
+    // failOn "none" (dulu ditulis failOnError false; opsi itu dihapus sharp di 0.35): data
+    // piksel yang rusak atau terpotong tidak ditolak, seberapa pun banyaknya, jadi poto struk
+    // yang terpotong tetap dioptimasi; bagian yang hilang diisi abu-abu oleh decoder JPEG.
+    // Masukan yang bukan gambar tetap ditolak sharp, lalu fallback di bawah mengembalikan
+    // buffer aslinya.
     const pipeline = sharp(inputBuffer, { failOn: "none" })
       .rotate() // Auto-orient based on EXIF
       .resize({
