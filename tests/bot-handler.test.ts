@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   buildDraftConfirmationKeyboard,
   buildEditSubmenuKeyboard,
@@ -11,6 +11,29 @@ import {
 } from "../src/core/telegram/formatter.js";
 import { createSppgBot } from "../src/core/telegram/bot-handler.js";
 import { SPPGUnitConfig } from "../src/config/sppg.config.js";
+
+// createSppgBot menyapu draf kedaluwarsa saat mulai, dan sapuan itu membaca tabel
+// sppg_pending_actions lewat klien Supabase. Klien di-mock supaya tes tidak pernah
+// meninggalkan mesin ini; penjaga di tests/setup-env.ts menggagalkan berkas ini kalau
+// ada pemanggilan klien yang lolos. Rantai ini juga thenable, jadi `await` bekerja
+// sama baik sebelum maupun sesudah .eq() terakhir ditambahkan.
+const pendingActionsQuery = vi.hoisted(() => {
+  const chain: Record<string, any> = {};
+  chain.select = vi.fn(() => chain);
+  chain.eq = vi.fn(() => chain);
+  chain.lt = vi.fn(() => chain);
+  chain.then = (resolve: (value: unknown) => void) => resolve({ data: [], error: null });
+  return chain;
+});
+
+vi.mock("../src/core/db/supabase.js", () => ({
+  getSupabaseClient: () => ({
+    from: (table: string) => {
+      if (table !== "sppg_pending_actions") throw new Error(`tabel tak terduga: ${table}`);
+      return pendingActionsQuery;
+    },
+  }),
+}));
 
 describe("Telegram Bot Handler & Formatting Module", () => {
   const dummyUnit: SPPGUnitConfig = {
@@ -26,6 +49,12 @@ describe("Telegram Bot Handler & Formatting Module", () => {
     const bot = createSppgBot(dummyUnit);
     expect(bot).toBeDefined();
     expect(bot.token).toBe(dummyUnit.token);
+
+    // Saat mulai, bot menyapu draf yang kedaluwarsa: satu query ke sppg_pending_actions
+    // dengan saringan status dan batas waktu kedaluwarsa.
+    expect(pendingActionsQuery.select).toHaveBeenCalledWith("*");
+    expect(pendingActionsQuery.eq).toHaveBeenCalledWith("status", "PENDING");
+    expect(pendingActionsQuery.lt).toHaveBeenCalledWith("expires_at", expect.any(String));
   });
 
   it("should build proper draft confirmation inline keyboards", () => {

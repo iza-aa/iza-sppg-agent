@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll } from "vitest";
+import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { env } from "../src/config/env.js";
 import { getSupabaseClient } from "../src/core/db/supabase.js";
 import { UserRepository } from "../src/core/db/repositories/user.repository.js";
@@ -8,9 +8,18 @@ import { PendingActionRepository } from "../src/core/db/repositories/pending-act
 // lewat klien Supabase asli, jadi hanya boleh jalan dengan persetujuan eksplisit:
 // RUN_DB_TESTS=1 npm test (atau npm run test:db).
 describe.skipIf(process.env.RUN_DB_TESTS !== "1")("Database Repositories & State Machine", () => {
-  const supabase = getSupabaseClient();
-  const userRepo = new UserRepository(supabase);
-  const pendingRepo = new PendingActionRepository(supabase);
+  // Klien dibuat di beforeAll, bukan di badan describe: badan describe tetap dieksekusi
+  // saat suite-nya dilewati, dan tanpa RUN_DB_TESTS=1 getSupabaseClient() tidak boleh
+  // dipanggil sama sekali (lihat penjaga di tests/setup-env.ts).
+  let supabase: ReturnType<typeof getSupabaseClient>;
+  let userRepo: UserRepository;
+  let pendingRepo: PendingActionRepository;
+
+  beforeAll(() => {
+    supabase = getSupabaseClient();
+    userRepo = new UserRepository(supabase);
+    pendingRepo = new PendingActionRepository(supabase);
+  });
 
   afterAll(async () => {
     // Clean up temporary integration test users so they don't pollute production database

@@ -1,3 +1,5 @@
+import { afterAll, expect, vi } from "vitest";
+
 // Environment untuk tes. Nilai di sini di-set sebelum .env developer dibaca, dan
 // dotenv tidak menimpa variabel yang sudah ada, jadi tes selalu memakai nilai ini.
 // ID Telegram asli tidak boleh tertulis di repo: ini nilai dummy.
@@ -35,3 +37,32 @@ export const TEST_DUMMY_ENV: Record<string, string> = {
 for (const [name, value] of Object.entries(TEST_DUMMY_ENV)) {
   process.env[name] ??= value;
 }
+
+// Penjaga kedua: tanpa RUN_DB_TESTS=1 tidak ada tes yang boleh memakai klien Supabase.
+// Nilai dummy di atas hanya membuat koneksinya gagal. Pemanggilan yang galatnya ditelan
+// try/catch (seperti sweep draf di src/core) lolos tanpa kabar, dan begitu kredensial
+// asli kebetulan ter-export di shell pemanggilan itu mengenai database sungguhan.
+// Karena itu setiap pemanggilan dicatat di sini dan dilempar, lalu afterAll di bawah
+// membuat berkas tesnya gagal sambil menunjukkan jejak pemanggilannya. Berkas tes yang
+// memang butuh klien Supabase me-mock modul ini sendiri, atau digerbangkan seperti
+// tests/repositories.test.ts.
+const supabaseClientCalls = vi.hoisted(() => [] as string[]);
+
+vi.mock("../src/core/db/supabase.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/core/db/supabase.js")>();
+  return {
+    ...actual,
+    getSupabaseClient: () => {
+      if (process.env.RUN_DB_TESTS === "1") return actual.getSupabaseClient();
+      supabaseClientCalls.push(new Error().stack ?? "(tanpa jejak)");
+      throw new Error(
+        "Tes memakai klien Supabase tanpa RUN_DB_TESTS=1. Mock src/core/db/supabase.js di berkas tes ini, atau gerbangkan tesnya."
+      );
+    },
+  };
+});
+
+afterAll(() => {
+  if (process.env.RUN_DB_TESTS === "1") return;
+  expect(supabaseClientCalls, "klien Supabase dipakai tanpa RUN_DB_TESTS=1").toEqual([]);
+});

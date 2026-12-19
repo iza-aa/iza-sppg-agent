@@ -9,6 +9,20 @@ import {
 } from "../src/core/google/sheets-recipes.js";
 import { GoogleSheetsService } from "../src/core/google/sheets.service.js";
 
+// Daemon juga menulis baris audit yang sama ke tabel sppg_audit_logs lewat klien
+// Supabase. Klien di-mock supaya tes tidak pernah meninggalkan mesin ini; penjaga di
+// tests/setup-env.ts menggagalkan berkas ini kalau ada pemanggilan klien yang lolos.
+const supabaseInsert = vi.hoisted(() => vi.fn().mockResolvedValue({ data: null, error: null }));
+
+vi.mock("../src/core/db/supabase.js", () => ({
+  getSupabaseClient: () => ({
+    from: (table: string) => {
+      if (table !== "sppg_audit_logs") throw new Error(`tabel tak terduga: ${table}`);
+      return { insert: supabaseInsert };
+    },
+  }),
+}));
+
 describe("Delta Sync & Centralized Audit Trail Unit Tests", () => {
   let mockSheetsService: Partial<GoogleSheetsService>;
 
@@ -92,6 +106,22 @@ describe("Delta Sync & Centralized Audit Trail Unit Tests", () => {
           status: "TERVERIFIKASI",
         })
       );
+
+      // Baris yang sama masuk ke tabel sppg_audit_logs, dengan unit yang sama dengan
+      // baris di sheet.
+      expect(supabaseInsert).toHaveBeenCalledTimes(1);
+      const sheetRow = (mockSheetsService.appendMasterAuditLog as any).mock.calls[0][0];
+      expect(supabaseInsert).toHaveBeenCalledWith({
+        unit_name: sheetRow.unitName,
+        editor: "ayah@sppg.id (Instan)",
+        sheet_tab: SHEET_NAMES.PENGELUARAN_SUPPLIER,
+        ref_id: "Baris 5",
+        column_edited: "Total Tagihan (G)",
+        old_value: "1500000",
+        new_value: "1850000",
+        source_action: "Google Apps Script Webhook (Instan)",
+        status: "TERVERIFIKASI",
+      });
     });
   });
 

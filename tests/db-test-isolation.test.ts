@@ -9,11 +9,17 @@ import { TEST_DUMMY_ENV } from "./setup-env.js";
 // sebagai proses baru, jadi yang diuji adalah perilaku `npm test` yang sesungguhnya
 // (termasuk .env di folder ini), bukan environment yang sudah terlanjur terbaca di
 // proses ini.
+//
+// Batas yang perlu diketahui: pemeriksaan kredensial baru bermakna penuh di checkout yang
+// punya file .env (mesin developer). Di checkout tanpa .env ia hanya membuktikan nilai
+// dummy terpasang. Pemanggilan klien Supabase di luar gerbang tetap digagalkan oleh
+// penjaga di tests/setup-env.ts, di mesin mana pun.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const THIS_FILE = path.relative(ROOT, fileURLToPath(import.meta.url));
 
-// File tes yang benar-benar memakai klien Supabase asli (bukan mock).
+// File tes yang memakai klien Supabase asli (bukan mock) saat RUN_DB_TESTS=1. Tanpa itu
+// seluruh suitenya dilewati dan klien tidak dibuat sama sekali.
 const LIVE_DB_FILES = ["tests/repositories.test.ts", "tests/draft-auto-expiry.test.ts"];
 
 // Tes di salah satu file di atas yang tidak menyentuh database sama sekali. Dipakai untuk
@@ -38,31 +44,45 @@ type JsonReport = {
   testResults: { name: string; assertionResults: JsonTest[] }[];
 };
 
+// Waktu maksimum satu proses anak, lalu waktu tunggu tes yang menjalankan dua anak
+// berturut-turut (ditunggu dengan santai).
+const CHILD_TIMEOUT_MS = 50_000;
+const CHILD_TIMEOUT = CHILD_TIMEOUT_MS * 2 + 30_000;
+
+// Vitest dijalankan lewat node dan berkas masukannya sendiri, bukan npx: perintahnya
+// sama di semua mesin dan tidak bergantung pada apa pun yang terpasang di luar repo.
+const VITEST_ENTRY = path.join(ROOT, "node_modules", "vitest", "vitest.mjs");
+
+const tail = (text: string) => text.slice(-2000);
+
 /**
  * Menjalankan vitest lagi sebagai proses baru. Nilai `undefined` pada `env` berarti
- * variabel itu dihapus dari environment anak. Pool `threads` hanya untuk mempercepat
- * proses anak; gerbang RUN_DB_TESTS dan setupFiles tidak bergantung pada pool.
+ * variabel itu dihapus dari environment anak. Anak harus keluar dengan status 0; kalau
+ * tidak, keluarannya dilempar apa adanya, karena laporan JSON bisa tetap tercetak saat
+ * ada tes yang gagal.
  */
 function runVitest(args: string[], env: Record<string, string | undefined>): JsonReport {
   const childEnv: Record<string, string> = {};
   for (const [name, value] of Object.entries({ ...process.env, ...env })) {
     if (value !== undefined) childEnv[name] = value;
   }
-  const run = spawnSync("npx", ["vitest", "run", "--pool=threads", ...args, "--reporter=json"], {
+  const run = spawnSync(process.execPath, [VITEST_ENTRY, "run", ...args, "--reporter=json"], {
     cwd: ROOT,
     env: childEnv,
     encoding: "utf8",
-    timeout: 50_000,
+    timeout: CHILD_TIMEOUT_MS,
     maxBuffer: 16 * 1024 * 1024,
   });
   if (run.error) throw run.error;
+  if (run.status !== 0) {
+    const how = run.status === null ? `sinyal ${run.signal}` : `status ${run.status}`;
+    throw new Error(`vitest anak berhenti dengan ${how}.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`);
+  }
 
   // Tulisan lain dari tes bisa mendahului laporan di stdout, jadi cari awal objeknya.
   const start = run.stdout.indexOf('{"numTotalTestSuites"');
   if (start < 0) {
-    throw new Error(
-      `Laporan JSON vitest tidak ditemukan.\nstdout:\n${run.stdout.slice(-2000)}\nstderr:\n${run.stderr.slice(-2000)}`
-    );
+    throw new Error(`Laporan JSON vitest tidak ditemukan.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`);
   }
   return JSON.parse(run.stdout.slice(start, run.stdout.lastIndexOf("}") + 1));
 }
@@ -116,7 +136,7 @@ describe("DB test isolation", () => {
       // meninggalkan mesin ini.
       expect(env.SUPABASE_URL).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
     },
-    120_000
+    CHILD_TIMEOUT
   );
 
   it.skipIf(process.platform === "win32")(
@@ -143,6 +163,6 @@ describe("DB test isolation", () => {
       });
       expectPassed(optedIn, "tests/draft-auto-expiry.test.ts", DB_FREE_TEST);
     },
-    120_000
+    CHILD_TIMEOUT
   );
 });
