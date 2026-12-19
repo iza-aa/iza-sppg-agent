@@ -1,5 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterAll } from "vitest";
 import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { RUN_DB_TESTS, TEST_DUMMY_ENV } from "./setup-env.js";
@@ -61,7 +63,21 @@ const CHILD_TIMEOUT = CHILD_TIMEOUT_MS * 2 + 30_000;
 // sama di semua mesin dan tidak bergantung pada apa pun yang terpasang di luar repo.
 const VITEST_ENTRY = path.join(ROOT, "node_modules", "vitest", "vitest.mjs");
 
+// Folder sementara untuk laporan JSON anak, dibuat saat pertama kali dipakai. Reporter JSON
+// vitest 5 tidak mencetak ke stdout lagi, melainkan menulis berkas; tempatnya dipilih sendiri
+// lewat --outputFile.json, jadi laporan itu tidak pernah tertinggal di checkout dan tidak
+// bisa tertukar dengan laporan anak lain.
+let reportDir: string | undefined;
+
 const tail = (text: string) => text.slice(-2000);
+
+/** Berkas laporan untuk proses anak berikutnya; laporan anak sebelumnya sudah dibuang. */
+function nextReportFile(): string {
+  reportDir ??= fs.mkdtempSync(path.join(os.tmpdir(), "mbg-vitest-report-"));
+  const file = path.join(reportDir, "report.json");
+  fs.rmSync(file, { force: true });
+  return file;
+}
 
 /**
  * Menjalankan vitest lagi sebagai proses baru dan mengembalikan keluarannya apa adanya.
@@ -72,29 +88,35 @@ function spawnVitest(args: string[], env: Record<string, string | undefined>) {
   for (const [name, value] of Object.entries({ ...process.env, ...env })) {
     if (value !== undefined) childEnv[name] = value;
   }
-  const run = spawnSync(process.execPath, [VITEST_ENTRY, "run", ...args, "--reporter=json"], {
-    cwd: ROOT,
-    env: childEnv,
-    encoding: "utf8",
-    timeout: CHILD_TIMEOUT_MS,
-    maxBuffer: 16 * 1024 * 1024,
-  });
+  const run = spawnSync(
+    process.execPath,
+    [VITEST_ENTRY, "run", ...args, "--reporter=json", `--outputFile.json=${nextReportFile()}`],
+    {
+      cwd: ROOT,
+      env: childEnv,
+      encoding: "utf8",
+      timeout: CHILD_TIMEOUT_MS,
+      maxBuffer: 16 * 1024 * 1024,
+    }
+  );
   if (run.error) throw run.error;
   return run;
 }
 
 /**
- * Laporan JSON di stdout anak, atau null kalau anak tidak mencetak laporan yang bisa dibaca.
+ * Laporan JSON yang ditulis anak, atau null kalau anak tidak meninggalkan laporan yang bisa
+ * dibaca.
  */
-function reportOf(stdout: string): JsonReport | null {
-  // Tulisan lain dari tes bisa mendahului laporan di stdout, jadi cari awal objeknya.
-  const start = stdout.indexOf('{"numTotalTestSuites"');
-  if (start < 0) return null;
+function reportOf(): JsonReport | null {
+  if (!reportDir) return null;
+  const file = path.join(reportDir, "report.json");
+  if (!fs.existsSync(file)) return null;
   try {
-    return JSON.parse(stdout.slice(start, stdout.lastIndexOf("}") + 1));
+    const report = JSON.parse(fs.readFileSync(file, "utf8"));
+    return Array.isArray(report?.testResults) ? (report as JsonReport) : null;
   } catch {
     // Terpotong atau bukan JSON: dilaporkan sebagai tidak ada, dan pemanggil mencetak
-    // ekor stdout-nya.
+    // ekor keluaran anak.
     return null;
   }
 }
@@ -109,14 +131,14 @@ function commandLineOf(args: string[]): string {
 }
 
 /**
- * Kegagalan yang dilaporkan anak, tiap tes lalu tiap suite. Laporan JSON tetap tercetak
+ * Kegagalan yang dilaporkan anak, tiap tes lalu tiap suite. Laporan JSON tetap ditulis
  * saat ada tes yang gagal, jadi sebab kegagalan dibaca dari sana dan bukan dari ekor
- * stdout, yang bisa terpotong sebelum pesannya. Kalau anak gagal tanpa satu pun kegagalan
+ * stdout, yang tidak memuatnya. Kalau anak gagal tanpa satu pun kegagalan
  * terbaca, perintah untuk mengulanginya dengan reporter biasa ikut ditulis.
  */
 function failuresOf(report: JsonReport | null, args: string[]): string {
   const rerun = `ulangi dengan reporter biasa dari ${ROOT}: ${commandLineOf(args)}`;
-  if (!report) return `(anak tidak mencetak laporan JSON yang bisa dibaca; ${rerun})`;
+  if (!report) return `(anak tidak menulis laporan JSON yang bisa dibaca; ${rerun})`;
 
   const lines: string[] = [];
   for (const suite of report.testResults) {
@@ -143,7 +165,7 @@ function failuresOf(report: JsonReport | null, args: string[]): string {
  */
 function runVitest(args: string[], env: Record<string, string | undefined>): JsonReport {
   const run = spawnVitest(args, env);
-  const report = reportOf(run.stdout);
+  const report = reportOf();
 
   if (run.status !== 0) {
     const how = run.status === null ? `sinyal ${run.signal}` : `status ${run.status}`;
@@ -152,7 +174,9 @@ function runVitest(args: string[], env: Record<string, string | undefined>): Jso
     );
   }
   if (!report) {
-    throw new Error(`Laporan JSON vitest tidak ditemukan.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`);
+    throw new Error(
+      `vitest anak tidak meninggalkan laporan JSON yang bisa dibaca.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`
+    );
   }
   return report;
 }
@@ -163,13 +187,15 @@ function runVitest(args: string[], env: Record<string, string | undefined>): Jso
  */
 function runVitestExpectingFailure(args: string[], env: Record<string, string | undefined>): JsonReport {
   const run = spawnVitest(args, env);
-  const report = reportOf(run.stdout);
+  const report = reportOf();
 
   if (run.status === 0) {
     throw new Error(`vitest anak berhasil padahal seharusnya gagal.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`);
   }
   if (!report) {
-    throw new Error(`vitest anak gagal tanpa mencetak laporan JSON.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`);
+    throw new Error(
+      `vitest anak gagal tanpa menulis laporan JSON.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`
+    );
   }
   return report;
 }
@@ -197,6 +223,10 @@ function withoutCredentials(): Record<string, string | undefined> {
 // Windows: jalur itu belum pernah dijalankan di sana, jadi tidak ada yang bisa diklaim untuk
 // sistem operasi itu.
 describe("DB test isolation", () => {
+  afterAll(() => {
+    if (reportDir) fs.rmSync(reportDir, { recursive: true, force: true });
+  });
+
   it.skipIf(process.platform === "win32")(
     CREDENTIALS_TEST,
     async () => {

@@ -13,3 +13,5 @@ scripts/deploy.env
 *.log
 .DS_Store
 google-apps-script/
+# Folder kerja vitest (laporan JSON ditulis ke sini bila tempatnya tidak ditentukan)
+.vitest/
