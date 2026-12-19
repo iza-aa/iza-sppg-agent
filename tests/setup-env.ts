@@ -1,11 +1,22 @@
 import { afterAll, expect, vi } from "vitest";
 
+// Persetujuan memakai database nyata dibaca sekali per proses, sebelum tes mana pun
+// meng-import src. dotenv.config() di src/config/env.ts bisa menambahkan RUN_DB_TESTS
+// dari .env developer di tengah jalan, sedangkan persetujuan harus datang dari shell
+// pemanggilan. Berkas setup dievaluasi ulang untuk tiap file tes, jadi nilainya
+// disimpan di globalThis supaya yang terpakai tetap pembacaan pertama. Berkas tes yang
+// digerbangkan memakai nilai ini.
+const processScope = globalThis as typeof globalThis & { __mbgRunDbTests?: boolean };
+processScope.__mbgRunDbTests ??= process.env.RUN_DB_TESTS === "1";
+export const RUN_DB_TESTS: boolean = processScope.__mbgRunDbTests;
+
 // Environment untuk tes. Nilai di sini di-set sebelum .env developer dibaca, dan
 // dotenv tidak menimpa variabel yang sudah ada, jadi tes selalu memakai nilai ini.
 // ID Telegram asli tidak boleh tertulis di repo: ini nilai dummy.
 
 // Tes tidak boleh pernah membaca kredensial nyata dari .env: file tes yang memakai
-// klien asli (lihat tests/repositories.test.ts) akan menulis ke database produksi
+// klien asli (tests/repositories.test.ts dan tests/draft-auto-expiry.test.ts) akan
+// menulis ke database produksi
 // kalau kredensial asli lolos terbaca. Karena itu semua kredensial dipasang lebih dulu
 // sebagai dummy dengan `??=`: variabel yang di-export eksplisit di shell tetap menang
 // atas dummy. SUPABASE_URL sengaja loopback: koneksi yang tidak sengaja langsung gagal,
@@ -45,7 +56,8 @@ for (const [name, value] of Object.entries(TEST_DUMMY_ENV)) {
 // Karena itu setiap pemanggilan dicatat di sini dan dilempar, lalu afterAll di bawah
 // membuat berkas tesnya gagal sambil menunjukkan jejak pemanggilannya. Berkas tes yang
 // memang butuh klien Supabase me-mock modul ini sendiri, atau digerbangkan seperti
-// tests/repositories.test.ts.
+// tests/repositories.test.ts. Pemeriksaan bahwa penjaga ini benar-benar menggagalkan
+// ada di tests/db-test-isolation.test.ts.
 const supabaseClientCalls = vi.hoisted(() => [] as string[]);
 
 vi.mock("../src/core/db/supabase.js", async (importOriginal) => {
@@ -53,7 +65,7 @@ vi.mock("../src/core/db/supabase.js", async (importOriginal) => {
   return {
     ...actual,
     getSupabaseClient: () => {
-      if (process.env.RUN_DB_TESTS === "1") return actual.getSupabaseClient();
+      if (RUN_DB_TESTS) return actual.getSupabaseClient();
       supabaseClientCalls.push(new Error().stack ?? "(tanpa jejak)");
       throw new Error(
         "Tes memakai klien Supabase tanpa RUN_DB_TESTS=1. Mock src/core/db/supabase.js di berkas tes ini, atau gerbangkan tesnya."
@@ -62,7 +74,28 @@ vi.mock("../src/core/db/supabase.js", async (importOriginal) => {
   };
 });
 
+/**
+ * Berkas tes pemanggil dari satu jejak: bingkai pertama yang berada di tests/, di luar
+ * berkas setup ini. Pemanggilan dari helper di tests/ atau dari src tetap menunjuk berkas
+ * tes yang menjalankannya.
+ */
+function testFileOf(stack: string): string {
+  const frame = stack.match(/^\s*at .+?[\\/]tests[\\/](.+?\.test\.ts):\d+:\d+/m);
+  return frame ? `tests/${frame[1]}` : "(berkas pemanggil tidak terbaca dari jejak)";
+}
+
+/** Pesan kegagalan penjaga: ringkasan satu baris, lalu jejak tiap pemanggilan. */
+function guardFailureMessage(calls: string[]): string {
+  const files = [...new Set(calls.map(testFileOf))];
+  const summary =
+    `klien Supabase dipakai tanpa RUN_DB_TESTS=1: ${calls.length} pemanggilan dari ${files.join(", ")}. ` +
+    "Mock src/core/db/supabase.js di berkas itu, atau gerbangkan tesnya.";
+  // Ringkasan ada di baris pertama karena reporter JSON hanya membawa baris pertama pesan
+  // kegagalan; jejak lengkapnya menyusul untuk reporter yang mencetak semuanya.
+  return `${summary}\nJejak pemanggilan:\n${calls.join("\n")}`;
+}
+
 afterAll(() => {
-  if (process.env.RUN_DB_TESTS === "1") return;
-  expect(supabaseClientCalls, "klien Supabase dipakai tanpa RUN_DB_TESTS=1").toEqual([]);
+  if (RUN_DB_TESTS) return;
+  expect(supabaseClientCalls, guardFailureMessage(supabaseClientCalls)).toEqual([]);
 });

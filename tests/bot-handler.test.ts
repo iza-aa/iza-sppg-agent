@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import {
   buildDraftConfirmationKeyboard,
   buildEditSubmenuKeyboard,
@@ -14,26 +14,43 @@ import { SPPGUnitConfig } from "../src/config/sppg.config.js";
 
 // createSppgBot menyapu draf kedaluwarsa saat mulai, dan sapuan itu membaca tabel
 // sppg_pending_actions lewat klien Supabase. Klien di-mock supaya tes tidak pernah
-// meninggalkan mesin ini; penjaga di tests/setup-env.ts menggagalkan berkas ini kalau
-// ada pemanggilan klien yang lolos. Rantai ini juga thenable, jadi `await` bekerja
-// sama baik sebelum maupun sesudah .eq() terakhir ditambahkan.
-const pendingActionsQuery = vi.hoisted(() => {
+// meninggalkan mesin ini. Mock ini menggantikan penjaga di tests/setup-env.ts untuk
+// berkas ini, jadi berkas ini menjaga dirinya: tabel lain dicatat lalu dilempar, dan
+// afterAll di bawah menggagalkan berkas ini walaupun galatnya ditelan sapuan (sapuan
+// menangkap galatnya sendiri). Rantai query juga thenable, jadi `await` bekerja sama
+// baik sebelum maupun sesudah .eq() terakhir ditambahkan.
+const pendingActions = vi.hoisted(() => {
   const chain: Record<string, any> = {};
   chain.select = vi.fn(() => chain);
   chain.eq = vi.fn(() => chain);
   chain.lt = vi.fn(() => chain);
   chain.then = (resolve: (value: unknown) => void) => resolve({ data: [], error: null });
-  return chain;
+  return { chain, unexpectedTables: [] as string[] };
 });
 
 vi.mock("../src/core/db/supabase.js", () => ({
   getSupabaseClient: () => ({
     from: (table: string) => {
-      if (table !== "sppg_pending_actions") throw new Error(`tabel tak terduga: ${table}`);
-      return pendingActionsQuery;
+      if (table !== "sppg_pending_actions") {
+        pendingActions.unexpectedTables.push(table);
+        throw new Error(`tabel tak terduga: ${table}`);
+      }
+      return pendingActions.chain;
     },
   }),
 }));
+
+// Pencatatan panggilan diriset per tes, jadi jumlah query yang diperiksa sebuah tes
+// hanya milik tes itu.
+beforeEach(() => {
+  pendingActions.chain.select.mockClear();
+  pendingActions.chain.eq.mockClear();
+  pendingActions.chain.lt.mockClear();
+});
+
+afterAll(() => {
+  expect(pendingActions.unexpectedTables, "klien Supabase dipakai untuk tabel lain").toEqual([]);
+});
 
 describe("Telegram Bot Handler & Formatting Module", () => {
   const dummyUnit: SPPGUnitConfig = {
@@ -50,11 +67,14 @@ describe("Telegram Bot Handler & Formatting Module", () => {
     expect(bot).toBeDefined();
     expect(bot.token).toBe(dummyUnit.token);
 
-    // Saat mulai, bot menyapu draf yang kedaluwarsa: satu query ke sppg_pending_actions
-    // dengan saringan status dan batas waktu kedaluwarsa.
-    expect(pendingActionsQuery.select).toHaveBeenCalledWith("*");
-    expect(pendingActionsQuery.eq).toHaveBeenCalledWith("status", "PENDING");
-    expect(pendingActionsQuery.lt).toHaveBeenCalledWith("expires_at", expect.any(String));
+    // Saat mulai, bot menyapu draf yang kedaluwarsa: tepat satu query ke
+    // sppg_pending_actions, disaring status, batas waktu kedaluwarsa, dan unit bot sendiri.
+    expect(pendingActions.chain.select.mock.calls).toEqual([["*"]]);
+    expect(pendingActions.chain.eq.mock.calls).toEqual([
+      ["status", "PENDING"],
+      ["sppg_id", dummyUnit.id],
+    ]);
+    expect(pendingActions.chain.lt.mock.calls).toEqual([["expires_at", expect.any(String)]]);
   });
 
   it("should build proper draft confirmation inline keyboards", () => {

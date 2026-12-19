@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TEST_DUMMY_ENV } from "./setup-env.js";
+import { RUN_DB_TESTS, TEST_DUMMY_ENV } from "./setup-env.js";
 
 // Tes ini menjaga `npm test` biasa tetap aman: tidak pernah memakai kredensial dari .env
 // dan tidak pernah menyentuh database nyata. Setiap pemeriksaan menjalankan vitest lagi
@@ -13,7 +13,7 @@ import { TEST_DUMMY_ENV } from "./setup-env.js";
 // Batas yang perlu diketahui: pemeriksaan kredensial baru bermakna penuh di checkout yang
 // punya file .env (mesin developer). Di checkout tanpa .env ia hanya membuktikan nilai
 // dummy terpasang. Pemanggilan klien Supabase di luar gerbang tetap digagalkan oleh
-// penjaga di tests/setup-env.ts, di mesin mana pun.
+// penjaga di tests/setup-env.ts, di mesin mana pun; tes penjaga di bawah membuktikan itu.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const THIS_FILE = path.relative(ROOT, fileURLToPath(import.meta.url));
@@ -33,15 +33,22 @@ const PROBE = "MBG_TEST_ISOLATION_PROBE";
 // Satu kredensial yang di-export eksplisit di tes itu: harus menang atas dummy.
 const EXPORTED: Record<string, string> = { GEMINI_API_KEYS: "explicitly-exported-gemini-key" };
 
+// Tes yang memanggil klien Supabase sekali tanpa persetujuan, dan penanda bahwa proses
+// ini adalah anak dari tes penjaga. Tes itu hanya dijalankan di dalam anak itu.
+const GUARD_PROBE_TEST = "guard probe: uses the Supabase client without opting in";
+const GUARD_PROBE = "MBG_GUARD_PROBE";
+
 // Status yang dipakai reporter JSON vitest untuk tes yang dilewati.
 const SKIPPED = "skipped";
 
 type JsonTest = { title: string; status: string; failureMessages?: string[] };
+type JsonSuite = { name: string; status: string; message?: string; assertionResults: JsonTest[] };
 type JsonReport = {
   success: boolean;
   numFailedTests: number;
+  numFailedTestSuites: number;
   numPendingTests: number;
-  testResults: { name: string; assertionResults: JsonTest[] }[];
+  testResults: JsonSuite[];
 };
 
 // Waktu maksimum satu proses anak, lalu waktu tunggu tes yang menjalankan dua anak
@@ -56,12 +63,10 @@ const VITEST_ENTRY = path.join(ROOT, "node_modules", "vitest", "vitest.mjs");
 const tail = (text: string) => text.slice(-2000);
 
 /**
- * Menjalankan vitest lagi sebagai proses baru. Nilai `undefined` pada `env` berarti
- * variabel itu dihapus dari environment anak. Anak harus keluar dengan status 0; kalau
- * tidak, keluarannya dilempar apa adanya, karena laporan JSON bisa tetap tercetak saat
- * ada tes yang gagal.
+ * Menjalankan vitest lagi sebagai proses baru dan mengembalikan keluarannya apa adanya.
+ * Nilai `undefined` pada `env` berarti variabel itu dihapus dari environment anak.
  */
-function runVitest(args: string[], env: Record<string, string | undefined>): JsonReport {
+function spawnVitest(args: string[], env: Record<string, string | undefined>) {
   const childEnv: Record<string, string> = {};
   for (const [name, value] of Object.entries({ ...process.env, ...env })) {
     if (value !== undefined) childEnv[name] = value;
@@ -74,17 +79,74 @@ function runVitest(args: string[], env: Record<string, string | undefined>): Jso
     maxBuffer: 16 * 1024 * 1024,
   });
   if (run.error) throw run.error;
+  return run;
+}
+
+/** Laporan JSON di stdout anak, atau null kalau anak tidak mencetak satu pun. */
+function reportOf(stdout: string): JsonReport | null {
+  // Tulisan lain dari tes bisa mendahului laporan di stdout, jadi cari awal objeknya.
+  const start = stdout.indexOf('{"numTotalTestSuites"');
+  return start < 0 ? null : JSON.parse(stdout.slice(start, stdout.lastIndexOf("}") + 1));
+}
+
+/**
+ * Kegagalan yang dilaporkan anak, tiap tes lalu tiap suite. Laporan JSON tetap tercetak
+ * saat ada tes yang gagal, jadi sebab kegagalan dibaca dari sana dan bukan dari ekor
+ * stdout, yang bisa terpotong sebelum pesannya.
+ */
+function failuresOf(report: JsonReport | null): string {
+  if (!report) return "(anak tidak mencetak laporan JSON)";
+
+  const lines: string[] = [];
+  for (const suite of report.testResults) {
+    const failedTests = suite.assertionResults.filter((test) => test.status === "failed");
+    for (const test of failedTests) {
+      lines.push(`${suite.name}: ${test.title}\n${(test.failureMessages ?? []).join("\n")}`);
+    }
+    // Suite bisa gagal di luar tesnya (pengumpulan modul, afterAll), dan itu tidak masuk
+    // assertionResults.
+    if (suite.status === "failed" && failedTests.length === 0) {
+      lines.push(`${suite.name}: suite gagal di luar tesnya\n${suite.message ?? "(tanpa pesan)"}`);
+    }
+  }
+  return lines.length > 0 ? lines.join("\n\n") : "(anak tidak melaporkan tes atau suite yang gagal)";
+}
+
+/**
+ * Menjalankan vitest lagi sebagai proses baru. Anak harus keluar dengan status 0; kalau
+ * tidak, keluarannya dilempar bersama kegagalan yang dilaporkan anak.
+ */
+function runVitest(args: string[], env: Record<string, string | undefined>): JsonReport {
+  const run = spawnVitest(args, env);
+  const report = reportOf(run.stdout);
+
   if (run.status !== 0) {
     const how = run.status === null ? `sinyal ${run.signal}` : `status ${run.status}`;
-    throw new Error(`vitest anak berhenti dengan ${how}.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`);
+    throw new Error(
+      `vitest anak berhenti dengan ${how}.\nkegagalan:\n${failuresOf(report)}\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`
+    );
   }
-
-  // Tulisan lain dari tes bisa mendahului laporan di stdout, jadi cari awal objeknya.
-  const start = run.stdout.indexOf('{"numTotalTestSuites"');
-  if (start < 0) {
+  if (!report) {
     throw new Error(`Laporan JSON vitest tidak ditemukan.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`);
   }
-  return JSON.parse(run.stdout.slice(start, run.stdout.lastIndexOf("}") + 1));
+  return report;
+}
+
+/**
+ * Seperti runVitest, tetapi anak justru harus gagal. Laporannya dikembalikan supaya
+ * pemeriksaan bisa membaca apa yang dilaporkan anak.
+ */
+function runVitestExpectingFailure(args: string[], env: Record<string, string | undefined>): JsonReport {
+  const run = spawnVitest(args, env);
+  const report = reportOf(run.stdout);
+
+  if (run.status === 0) {
+    throw new Error(`vitest anak berhasil padahal seharusnya gagal.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`);
+  }
+  if (!report) {
+    throw new Error(`vitest anak gagal tanpa mencetak laporan JSON.\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`);
+  }
+  return report;
 }
 
 function testOf(report: JsonReport, file: string, title: string): JsonTest {
@@ -147,6 +209,9 @@ describe("DB test isolation", () => {
       for (const file of LIVE_DB_FILES) {
         const result = skipped.testResults.find((entry) => entry.name.endsWith(file));
         expect(result, `${file}: file tes tidak ada di laporan`).toBeDefined();
+        // File yang gagal terkumpul tidak membawa tes apa pun, jadi kegagalannya diperiksa
+        // dari status suitenya; pesannya menyebut sebabnya.
+        expect(result!.status, `${file}: suite gagal\n${result!.message ?? ""}`).not.toBe("failed");
         expect(result!.assertionResults.length, `${file}: tidak ada tes yang terkumpul`).toBeGreaterThan(0);
         for (const test of result!.assertionResults) {
           expect(test.status, `${file}: ${test.title}`).toBe(SKIPPED);
@@ -155,6 +220,7 @@ describe("DB test isolation", () => {
       }
       expect(skipped.numPendingTests).toBe(skippedCount);
       expect(skipped.numFailedTests).toBe(0);
+      expect(skipped.numFailedTestSuites).toBe(0);
       expect(skipped.success).toBe(true);
 
       // Dengan persetujuan eksplisit gerbangnya terbuka: tes itu dijalankan, bukan dilewati.
@@ -162,6 +228,37 @@ describe("DB test isolation", () => {
         RUN_DB_TESTS: "1",
       });
       expectPassed(optedIn, "tests/draft-auto-expiry.test.ts", DB_FREE_TEST);
+    },
+    CHILD_TIMEOUT
+  );
+
+  // Anak dari tes penjaga di bawah. Penjaga melempar pemanggilan ini, jadi tesnya lolos;
+  // yang menggagalkan berkasnya adalah afterAll penjaga, dan itulah yang diperiksa induknya.
+  it.skipIf(process.env[GUARD_PROBE] !== "1")(GUARD_PROBE_TEST, async () => {
+    const { getSupabaseClient } = await import("../src/core/db/supabase.js");
+    expect(() => getSupabaseClient()).toThrow("RUN_DB_TESTS=1");
+  });
+
+  it.skipIf(process.platform === "win32" || RUN_DB_TESTS)(
+    "fails a test file that uses the Supabase client without opting in",
+    () => {
+      // RUN_DB_TESTS dihapus dari environment anak: penjaga hanya berlaku tanpa persetujuan.
+      const failed = runVitestExpectingFailure([THIS_FILE, "-t", GUARD_PROBE_TEST], {
+        RUN_DB_TESTS: undefined,
+        [GUARD_PROBE]: "1",
+      });
+
+      expect(failed.success).toBe(false);
+      const suite = failed.testResults.find((entry) => entry.name.endsWith(THIS_FILE));
+      expect(suite, `${THIS_FILE}: file tes tidak ada di laporan`).toBeDefined();
+      expect(testOf(failed, THIS_FILE, GUARD_PROBE_TEST).status).toBe("passed");
+      // Kegagalannya datang dari afterAll penjaga. Reporter JSON hanya membawa baris pertama
+      // pesan kegagalan, jadi baris itu harus sudah cukup untuk menemukan pemanggilnya:
+      // aturannya, jumlah pemanggilan, dan berkas tes yang memanggil klien.
+      expect(suite!.status).toBe("failed");
+      expect(suite!.message).toMatch(
+        /^klien Supabase dipakai tanpa RUN_DB_TESTS=1: 1 pemanggilan dari tests\/db-test-isolation\.test\.ts\. /
+      );
     },
     CHILD_TIMEOUT
   );

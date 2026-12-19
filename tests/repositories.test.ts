@@ -3,11 +3,12 @@ import { env } from "../src/config/env.js";
 import { getSupabaseClient } from "../src/core/db/supabase.js";
 import { UserRepository } from "../src/core/db/repositories/user.repository.js";
 import { PendingActionRepository } from "../src/core/db/repositories/pending-action.repository.js";
+import { RUN_DB_TESTS } from "./setup-env.js";
 
 // Tes ini menulis dan menghapus baris di database nyata (sppg_users, pending_actions)
 // lewat klien Supabase asli, jadi hanya boleh jalan dengan persetujuan eksplisit:
 // RUN_DB_TESTS=1 npm test (atau npm run test:db).
-describe.skipIf(process.env.RUN_DB_TESTS !== "1")("Database Repositories & State Machine", () => {
+describe.skipIf(!RUN_DB_TESTS)("Database Repositories & State Machine", () => {
   // Klien dibuat di beforeAll, bukan di badan describe: badan describe tetap dieksekusi
   // saat suite-nya dilewati, dan tanpa RUN_DB_TESTS=1 getSupabaseClient() tidak boleh
   // dipanggil sama sekali (lihat penjaga di tests/setup-env.ts).

@@ -8,11 +8,12 @@ import {
 import { PendingActionRepository } from "../src/core/db/repositories/pending-action.repository.js";
 import { getSupabaseClient } from "../src/core/db/supabase.js";
 import type { BotContext } from "../src/core/telegram/types/bot-context.js";
+import { RUN_DB_TESTS } from "./setup-env.js";
 
 // Tes ini membuat dan memperbarui draf di database nyata lewat klien Supabase asli
 // (getSupabaseClient), jadi hanya boleh jalan dengan persetujuan eksplisit:
 // RUN_DB_TESTS=1 npm test (atau npm run test:db).
-describe.skipIf(process.env.RUN_DB_TESTS !== "1")("Real-time Draft Auto Expiry Unit Tests", () => {
+describe.skipIf(!RUN_DB_TESTS)("Real-time Draft Auto Expiry Unit Tests", () => {
   // Klien dibuat di beforeAll, bukan di badan describe: badan describe tetap dieksekusi
   // saat suite-nya dilewati, dan tanpa RUN_DB_TESTS=1 getSupabaseClient() tidak boleh
   // dipanggil sama sekali (lihat penjaga di tests/setup-env.ts).
