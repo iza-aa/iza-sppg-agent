@@ -1,13 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   buildPaguOrderListKeyboard,
   buildPaguItemListKeyboard,
   buildPaguItemActionKeyboard,
   buildPaguItemEditConfirmKeyboard,
 } from "../src/core/telegram/keyboards.js";
+import { PaguSheetsService } from "../src/core/google/services/pagu-sheets.service.js";
 import type { PaguOrderSummary, PaguRincianItem } from "../src/core/google/sheets.service.js";
 
 describe("Pagu Edit & Cascade Update Unit Tests", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   const dummyOrders: PaguOrderSummary[] = [
     {
       orderNo: "01/05/09/26",
@@ -126,6 +131,9 @@ describe("Pagu Edit & Cascade Update Unit Tests", () => {
   describe("Pagu Service & Delta Sync Rules", () => {
     it("should reject invalid row index when updating pagu item detail", async () => {
       const { googleSheetsService } = await import("../src/core/google/sheets.service.js");
+      // Baris 1 "tidak ada" disimulasikan di sumber datanya: tanpa ini tes membaca Google
+      // Sheets sungguhan dan hanya lolos kalau service account asli ada.
+      vi.spyOn(PaguSheetsService.prototype, "getPaguItemByRow").mockResolvedValue(null);
       const res = await googleSheetsService.updatePaguItemDetail("dummy-sheet-id", "01/05/09/26", 1, { qty: 100 }, "Ayah");
       expect(res.success).toBe(false);
       expect(res.message).toContain("tidak ditemukan di Tab 03");

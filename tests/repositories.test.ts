@@ -4,7 +4,10 @@ import { getSupabaseClient } from "../src/core/db/supabase.js";
 import { UserRepository } from "../src/core/db/repositories/user.repository.js";
 import { PendingActionRepository } from "../src/core/db/repositories/pending-action.repository.js";
 
-describe("Database Repositories & State Machine", () => {
+// Tes ini menulis dan menghapus baris di database nyata (sppg_users, pending_actions)
+// lewat klien Supabase asli, jadi hanya boleh jalan dengan persetujuan eksplisit:
+// RUN_DB_TESTS=1 npm test (atau npm run test:db).
+describe.skipIf(process.env.RUN_DB_TESTS !== "1")("Database Repositories & State Machine", () => {
   const supabase = getSupabaseClient();
   const userRepo = new UserRepository(supabase);
   const pendingRepo = new PendingActionRepository(supabase);
