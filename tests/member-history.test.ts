@@ -1,8 +1,18 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { handleMyInputs, handleCorrectionCallback } from "../src/core/telegram/handlers/member-history.handler.js";
+import { googleSheetsService } from "../src/core/google/sheets.service.js";
 
 describe("Member History & Correction Flow", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("renders member inputs list and action buttons", async () => {
+    // Tes ini tentang tampilan. Tanpa mock, handler membaca Google Sheets sungguhan dan
+    // hanya lolos kalau service account asli ada; sumber datanya dimock agar tidak perlu
+    // kredensial nyata.
+    vi.spyOn(googleSheetsService, "getRecentTransactions").mockResolvedValue([]);
+
     const mockCtx = {
       from: { id: 12345, first_name: "Budi" },
       reply: vi.fn(),

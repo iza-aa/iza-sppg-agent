@@ -12,6 +12,7 @@
     "start": "node dist/supervisor.js",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:db": "RUN_DB_TESTS=1 vitest run",
     "lint": "tsc --noEmit"
   },
   "keywords": [

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import {
   scheduleDraftAutoExpiry,
   cancelDraftAutoExpiry,
@@ -8,13 +8,24 @@ import {
 import { PendingActionRepository } from "../src/core/db/repositories/pending-action.repository.js";
 import { getSupabaseClient } from "../src/core/db/supabase.js";
 import type { BotContext } from "../src/core/telegram/types/bot-context.js";
+import { RUN_DB_TESTS } from "./setup-env.js";
 
-describe("Real-time Draft Auto Expiry Unit Tests", () => {
-  const supabase = getSupabaseClient();
+// Tes ini membuat dan memperbarui draf di database nyata lewat klien Supabase asli
+// (getSupabaseClient), jadi hanya boleh jalan dengan persetujuan eksplisit:
+// RUN_DB_TESTS=1 npm test (atau npm run test:db).
+describe.skipIf(!RUN_DB_TESTS)("Real-time Draft Auto Expiry Unit Tests", () => {
+  // Klien dibuat di beforeAll, bukan di badan describe: badan describe tetap dieksekusi
+  // saat suite-nya dilewati, dan tanpa RUN_DB_TESTS=1 getSupabaseClient() tidak boleh
+  // dipanggil sama sekali (lihat penjaga di tests/setup-env.ts).
+  let supabase: ReturnType<typeof getSupabaseClient>;
   let pendingRepo: PendingActionRepository;
   let mockBotApi: any;
   let mockStateMap: Map<number, any>;
   let mockBCtx: BotContext;
+
+  beforeAll(() => {
+    supabase = getSupabaseClient();
+  });
 
   beforeEach(() => {
     pendingRepo = new PendingActionRepository(supabase);

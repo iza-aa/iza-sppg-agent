@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { DeltaSyncDaemon, getDeltaSyncDaemon } from "../src/core/sync/delta-sync.daemon.js";
 import {
   getMasterDashboardValues,
@@ -8,6 +8,32 @@ import {
   SHEET_NAMES,
 } from "../src/core/google/sheets-recipes.js";
 import { GoogleSheetsService } from "../src/core/google/sheets.service.js";
+
+// Daemon juga menulis baris audit yang sama ke tabel sppg_audit_logs lewat klien
+// Supabase. Klien di-mock supaya tes tidak pernah meninggalkan mesin ini. Mock ini
+// menggantikan penjaga di tests/setup-env.ts untuk berkas ini, jadi berkas ini menjaga
+// dirinya: tabel lain dicatat lalu dilempar, dan afterAll di bawah menggagalkan berkas
+// ini walaupun galatnya ditelan kode yang diuji.
+const supabase = vi.hoisted(() => ({
+  insert: vi.fn().mockResolvedValue({ data: null, error: null }),
+  unexpectedTables: [] as string[],
+}));
+
+vi.mock("../src/core/db/supabase.js", () => ({
+  getSupabaseClient: () => ({
+    from: (table: string) => {
+      if (table !== "sppg_audit_logs") {
+        supabase.unexpectedTables.push(table);
+        throw new Error(`tabel tak terduga: ${table}`);
+      }
+      return { insert: supabase.insert };
+    },
+  }),
+}));
+
+afterAll(() => {
+  expect(supabase.unexpectedTables, "klien Supabase dipakai untuk tabel lain").toEqual([]);
+});
 
 describe("Delta Sync & Centralized Audit Trail Unit Tests", () => {
   let mockSheetsService: Partial<GoogleSheetsService>;
@@ -92,6 +118,22 @@ describe("Delta Sync & Centralized Audit Trail Unit Tests", () => {
           status: "TERVERIFIKASI",
         })
       );
+
+      // Baris yang sama masuk ke tabel sppg_audit_logs, dengan unit yang sama dengan
+      // baris di sheet.
+      expect(supabase.insert).toHaveBeenCalledTimes(1);
+      const sheetRow = (mockSheetsService.appendMasterAuditLog as any).mock.calls[0][0];
+      expect(supabase.insert).toHaveBeenCalledWith({
+        unit_name: sheetRow.unitName,
+        editor: "ayah@sppg.id (Instan)",
+        sheet_tab: SHEET_NAMES.PENGELUARAN_SUPPLIER,
+        ref_id: "Baris 5",
+        column_edited: "Total Tagihan (G)",
+        old_value: "1500000",
+        new_value: "1850000",
+        source_action: "Google Apps Script Webhook (Instan)",
+        status: "TERVERIFIKASI",
+      });
     });
   });
 
