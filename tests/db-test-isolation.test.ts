@@ -13,7 +13,8 @@ import { RUN_DB_TESTS, TEST_DUMMY_ENV } from "./setup-env.js";
 // Batas yang perlu diketahui: pemeriksaan kredensial baru bermakna penuh di checkout yang
 // punya file .env (mesin developer). Di checkout tanpa .env ia hanya membuktikan nilai
 // dummy terpasang. Pemanggilan klien Supabase di luar gerbang tetap digagalkan oleh
-// penjaga di tests/setup-env.ts, di mesin mana pun; tes penjaga di bawah membuktikan itu.
+// penjaga di tests/setup-env.ts, di mesin mana pun; tes penjaga di bawah membuktikan itu
+// di semua sistem operasi kecuali Windows, tempat tes itu dilewati.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const THIS_FILE = path.relative(ROOT, fileURLToPath(import.meta.url));
@@ -188,6 +189,9 @@ function withoutCredentials(): Record<string, string | undefined> {
   return Object.fromEntries(Object.keys(TEST_DUMMY_ENV).map((name) => [name, undefined]));
 }
 
+// Tiga tes di bawah menjalankan vitest lagi sebagai proses baru, dan semuanya dilewati di
+// Windows: jalur itu belum pernah dijalankan di sana, jadi tidak ada yang bisa diklaim untuk
+// sistem operasi itu.
 describe("DB test isolation", () => {
   it.skipIf(process.platform === "win32")(
     CREDENTIALS_TEST,
