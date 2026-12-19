@@ -5,10 +5,16 @@ import { afterAll, expect, vi } from "vitest";
 // dari .env developer di tengah jalan, sedangkan persetujuan harus datang dari shell
 // pemanggilan. Berkas setup dievaluasi ulang untuk tiap file tes, jadi nilainya
 // disimpan di globalThis supaya yang terpakai tetap pembacaan pertama. Berkas tes yang
-// digerbangkan memakai nilai ini.
-const processScope = globalThis as typeof globalThis & { __mbgRunDbTests?: boolean };
-processScope.__mbgRunDbTests ??= process.env.RUN_DB_TESTS === "1";
-export const RUN_DB_TESTS: boolean = processScope.__mbgRunDbTests;
+// digerbangkan memakai nilai ini. Dibaca di dalam vi.hoisted: itu dijalankan sebelum
+// import statis apa pun di berkas ini dievaluasi, jadi tidak ada import yang bisa
+// mendahuluinya dan menjalankan dotenv.config() lebih dulu. (Vitest menolak mengekspor
+// hasil vi.hoisted langsung, jadi nilainya lewat variabel biasa dulu.)
+const runDbTests = vi.hoisted(() => {
+  const scope = globalThis as typeof globalThis & { __mbgRunDbTests?: boolean };
+  scope.__mbgRunDbTests ??= process.env.RUN_DB_TESTS === "1";
+  return scope.__mbgRunDbTests;
+});
+export const RUN_DB_TESTS: boolean = runDbTests;
 
 // Environment untuk tes. Nilai di sini di-set sebelum .env developer dibaca, dan
 // dotenv tidak menimpa variabel yang sudah ada, jadi tes selalu memakai nilai ini.
@@ -75,12 +81,14 @@ vi.mock("../src/core/db/supabase.js", async (importOriginal) => {
 });
 
 /**
- * Berkas tes pemanggil dari satu jejak: bingkai pertama yang berada di tests/, di luar
- * berkas setup ini. Pemanggilan dari helper di tests/ atau dari src tetap menunjuk berkas
- * tes yang menjalankannya.
+ * Berkas tes pemanggil dari satu jejak: bingkai pertama yang berkasnya berakhiran
+ * .test.ts dan berada di dalam folder tests/. Pemanggilan dari helper di tests/ atau dari
+ * src tetap menunjuk berkas tes yang menjalankannya. Jalurnya dicocokkan sampai folder
+ * tests/ terakhir sebelum nama berkas, jadi jalur checkout yang kebetulan memuat folder
+ * bernama tests tidak ikut terbaca.
  */
 function testFileOf(stack: string): string {
-  const frame = stack.match(/^\s*at .+?[\\/]tests[\\/](.+?\.test\.ts):\d+:\d+/m);
+  const frame = stack.match(/^\s*at .*[\\/]tests[\\/]([^\s():]+?\.test\.ts):\d+:\d+/m);
   return frame ? `tests/${frame[1]}` : "(berkas pemanggil tidak terbaca dari jejak)";
 }
 
@@ -90,8 +98,9 @@ function guardFailureMessage(calls: string[]): string {
   const summary =
     `klien Supabase dipakai tanpa RUN_DB_TESTS=1: ${calls.length} pemanggilan dari ${files.join(", ")}. ` +
     "Mock src/core/db/supabase.js di berkas itu, atau gerbangkan tesnya.";
-  // Ringkasan ada di baris pertama karena reporter JSON hanya membawa baris pertama pesan
-  // kegagalan; jejak lengkapnya menyusul untuk reporter yang mencetak semuanya.
+  // Ringkasan ada di baris pertama supaya langsung terbaca: reporter JSON vitest membawa
+  // pesan kegagalan utuh, tetapi hanya galat pertama tiap berkas dan tanpa jejaknya.
+  // Jejak lengkap di bawahnya terlihat di reporter biasa.
   return `${summary}\nJejak pemanggilan:\n${calls.join("\n")}`;
 }
 

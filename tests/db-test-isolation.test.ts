@@ -82,20 +82,36 @@ function spawnVitest(args: string[], env: Record<string, string | undefined>) {
   return run;
 }
 
-/** Laporan JSON di stdout anak, atau null kalau anak tidak mencetak satu pun. */
+/**
+ * Laporan JSON di stdout anak, atau null kalau anak tidak mencetak laporan yang bisa dibaca.
+ */
 function reportOf(stdout: string): JsonReport | null {
   // Tulisan lain dari tes bisa mendahului laporan di stdout, jadi cari awal objeknya.
   const start = stdout.indexOf('{"numTotalTestSuites"');
-  return start < 0 ? null : JSON.parse(stdout.slice(start, stdout.lastIndexOf("}") + 1));
+  if (start < 0) return null;
+  try {
+    return JSON.parse(stdout.slice(start, stdout.lastIndexOf("}") + 1));
+  } catch {
+    // Terpotong atau bukan JSON: dilaporkan sebagai tidak ada, dan pemanggil mencetak
+    // ekor stdout-nya.
+    return null;
+  }
+}
+
+/** Perintah anak dalam bentuk yang bisa disalin ke terminal dari root repo. */
+function commandLineOf(args: string[]): string {
+  return ["node", path.relative(ROOT, VITEST_ENTRY), "run", ...args, "--reporter=json"].join(" ");
 }
 
 /**
  * Kegagalan yang dilaporkan anak, tiap tes lalu tiap suite. Laporan JSON tetap tercetak
  * saat ada tes yang gagal, jadi sebab kegagalan dibaca dari sana dan bukan dari ekor
- * stdout, yang bisa terpotong sebelum pesannya.
+ * stdout, yang bisa terpotong sebelum pesannya. Kalau anak gagal tanpa satu pun kegagalan
+ * terbaca, perintah untuk mengulanginya dengan reporter biasa ikut ditulis.
  */
-function failuresOf(report: JsonReport | null): string {
-  if (!report) return "(anak tidak mencetak laporan JSON)";
+function failuresOf(report: JsonReport | null, args: string[]): string {
+  const rerun = `ulangi dengan reporter biasa dari ${ROOT}: ${commandLineOf(args)}`;
+  if (!report) return `(anak tidak mencetak laporan JSON yang bisa dibaca; ${rerun})`;
 
   const lines: string[] = [];
   for (const suite of report.testResults) {
@@ -104,12 +120,16 @@ function failuresOf(report: JsonReport | null): string {
       lines.push(`${suite.name}: ${test.title}\n${(test.failureMessages ?? []).join("\n")}`);
     }
     // Suite bisa gagal di luar tesnya (pengumpulan modul, afterAll), dan itu tidak masuk
-    // assertionResults.
-    if (suite.status === "failed" && failedTests.length === 0) {
-      lines.push(`${suite.name}: suite gagal di luar tesnya\n${suite.message ?? "(tanpa pesan)"}`);
+    // assertionResults. Pesannya selalu ditulis saat suite gagal: kegagalan afterAll bisa
+    // terjadi bersamaan dengan kegagalan sebuah tes di berkas yang sama.
+    if (suite.status === "failed") {
+      const outside = failedTests.length > 0 ? "suite juga gagal di luar tesnya" : "suite gagal di luar tesnya";
+      lines.push(`${suite.name}: ${outside}\n${suite.message || "(tanpa pesan)"}`);
     }
   }
-  return lines.length > 0 ? lines.join("\n\n") : "(anak tidak melaporkan tes atau suite yang gagal)";
+  return lines.length > 0
+    ? lines.join("\n\n")
+    : `(anak gagal tanpa melaporkan tes atau suite yang gagal: galatnya di luar tes, atau tidak ada file tes yang cocok; ${rerun})`;
 }
 
 /**
@@ -123,7 +143,7 @@ function runVitest(args: string[], env: Record<string, string | undefined>): Jso
   if (run.status !== 0) {
     const how = run.status === null ? `sinyal ${run.signal}` : `status ${run.status}`;
     throw new Error(
-      `vitest anak berhenti dengan ${how}.\nkegagalan:\n${failuresOf(report)}\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`
+      `vitest anak berhenti dengan ${how}.\nkegagalan:\n${failuresOf(report, args)}\nstdout:\n${tail(run.stdout)}\nstderr:\n${tail(run.stderr)}`
     );
   }
   if (!report) {
@@ -232,13 +252,19 @@ describe("DB test isolation", () => {
     CHILD_TIMEOUT
   );
 
-  // Anak dari tes penjaga di bawah. Penjaga melempar pemanggilan ini, jadi tesnya lolos;
-  // yang menggagalkan berkasnya adalah afterAll penjaga, dan itulah yang diperiksa induknya.
+  // Anak dari tes penjaga di bawah. Penjaga melempar kedua pemanggilan ini, jadi tesnya
+  // lolos; yang menggagalkan berkasnya adalah afterAll penjaga, dan itulah yang diperiksa
+  // induknya.
   it.skipIf(process.env[GUARD_PROBE] !== "1")(GUARD_PROBE_TEST, async () => {
     const { getSupabaseClient } = await import("../src/core/db/supabase.js");
     expect(() => getSupabaseClient()).toThrow("RUN_DB_TESTS=1");
+    // Yang kedua lewat modul src, bukan langsung dari berkas ini: pemanggilan itu tetap
+    // dikreditkan ke berkas tes yang menjalankannya.
+    const { pingSupabaseHeartbeat } = await import("../src/core/db/heartbeat.js");
+    await expect(pingSupabaseHeartbeat()).rejects.toThrow("RUN_DB_TESTS=1");
   });
 
+  // Dilewati di Windows, dan di bawah RUN_DB_TESTS=1, tempat penjaga memang tidak aktif.
   it.skipIf(process.platform === "win32" || RUN_DB_TESTS)(
     "fails a test file that uses the Supabase client without opting in",
     () => {
@@ -252,13 +278,14 @@ describe("DB test isolation", () => {
       const suite = failed.testResults.find((entry) => entry.name.endsWith(THIS_FILE));
       expect(suite, `${THIS_FILE}: file tes tidak ada di laporan`).toBeDefined();
       expect(testOf(failed, THIS_FILE, GUARD_PROBE_TEST).status).toBe("passed");
-      // Kegagalannya datang dari afterAll penjaga. Reporter JSON hanya membawa baris pertama
-      // pesan kegagalan, jadi baris itu harus sudah cukup untuk menemukan pemanggilnya:
+      // Kegagalannya datang dari afterAll penjaga, dan reporter JSON membawa pesannya utuh.
+      // Ringkasan di baris pertama harus sudah cukup untuk menemukan pemanggilnya:
       // aturannya, jumlah pemanggilan, dan berkas tes yang memanggil klien.
       expect(suite!.status).toBe("failed");
       expect(suite!.message).toMatch(
-        /^klien Supabase dipakai tanpa RUN_DB_TESTS=1: 1 pemanggilan dari tests\/db-test-isolation\.test\.ts\. /
+        /^klien Supabase dipakai tanpa RUN_DB_TESTS=1: 2 pemanggilan dari tests\/db-test-isolation\.test\.ts\. /
       );
+      expect(suite!.message).toContain("Jejak pemanggilan:");
     },
     CHILD_TIMEOUT
   );

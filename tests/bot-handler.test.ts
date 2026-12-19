@@ -17,8 +17,8 @@ import { SPPGUnitConfig } from "../src/config/sppg.config.js";
 // meninggalkan mesin ini. Mock ini menggantikan penjaga di tests/setup-env.ts untuk
 // berkas ini, jadi berkas ini menjaga dirinya: tabel lain dicatat lalu dilempar, dan
 // afterAll di bawah menggagalkan berkas ini walaupun galatnya ditelan sapuan (sapuan
-// menangkap galatnya sendiri). Rantai query juga thenable, jadi `await` bekerja sama
-// baik sebelum maupun sesudah .eq() terakhir ditambahkan.
+// menangkap galatnya sendiri). Rantai query juga thenable, jadi `await` di dalam sapuan
+// selesai dan menerima hasil kosong yang sukses, seperti dari klien asli.
 const pendingActions = vi.hoisted(() => {
   const chain: Record<string, any> = {};
   chain.select = vi.fn(() => chain);
