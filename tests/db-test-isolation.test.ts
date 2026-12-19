@@ -99,9 +99,13 @@ function reportOf(stdout: string): JsonReport | null {
   }
 }
 
-/** Perintah anak dalam bentuk yang bisa disalin ke terminal dari root repo. */
+/**
+ * Perintah untuk mengulang anak dengan reporter biasa, dalam bentuk yang bisa disalin ke
+ * terminal dari root repo. Reporter JSON sengaja tidak ikut: laporan JSON hanya membawa
+ * galat pertama sebuah berkas, tanpa jejaknya, sedangkan reporter biasa mencetak semuanya.
+ */
 function commandLineOf(args: string[]): string {
-  return ["node", path.relative(ROOT, VITEST_ENTRY), "run", ...args, "--reporter=json"].join(" ");
+  return ["node", path.relative(ROOT, VITEST_ENTRY), "run", ...args].join(" ");
 }
 
 /**
